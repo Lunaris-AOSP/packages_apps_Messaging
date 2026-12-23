@@ -38,7 +38,7 @@ import com.android.messaging.datamodel.CursorQueryData;
 import com.android.messaging.datamodel.FrequentContactsCursorQueryData;
 import com.android.messaging.datamodel.data.ParticipantData;
 import com.android.messaging.sms.MmsSmsUtils;
-import com.android.messaging.ui.contact.AddContactsConfirmationDialog;
+import com.android.messaging.ui.common.ExpressiveDialogs;
 
 /**
  * Utility class including logic to list, filter, and lookup phone and emails in CP2.
@@ -200,9 +200,7 @@ public class ContactUtil {
                     ContactsContract.QuickContact.MODE_LARGE, null);
         } else if (!TextUtils.isEmpty(normalizedDestination) && !TextUtils.equals(
                 normalizedDestination, ParticipantData.getUnknownSenderDestination())) {
-            final AddContactsConfirmationDialog dialog = new AddContactsConfirmationDialog(
-                    view.getContext(), avatarUri, normalizedDestination);
-            dialog.show();
+            ExpressiveDialogs.showAddContact(view.getContext(), avatarUri, normalizedDestination);
         }
     }
 

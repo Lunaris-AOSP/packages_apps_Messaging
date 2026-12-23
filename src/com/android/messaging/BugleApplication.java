@@ -22,7 +22,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.res.Configuration;
 import android.os.Handler;
 import android.support.v7.mms.CarrierConfigValuesLoader;
 import android.support.v7.mms.MmsManager;
@@ -35,7 +34,6 @@ import com.android.messaging.receiver.SmsReceiver;
 import com.android.messaging.sms.BugleApnSettingsLoader;
 import com.android.messaging.sms.BugleUserAgentInfoLoader;
 import com.android.messaging.sms.MmsConfig;
-import com.android.messaging.ui.ConversationDrawables;
 import com.android.messaging.util.BuglePrefsKeys;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.PhoneUtils;
@@ -61,15 +59,6 @@ public class BugleApplication extends Application implements UncaughtExceptionHa
         sSystemUncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(this);
         Trace.endSection();
-    }
-
-    @Override
-    public void onConfigurationChanged(@NonNull final Configuration newConfig) {
-        super.onConfigurationChanged(newConfig);
-
-        // Update conversation drawables when changing writing systems
-        // (Right-To-Left / Left-To-Right)
-        ConversationDrawables.get().updateDrawables();
     }
 
     // Called by the "real" factory from FactoryImpl.register() (i.e. not run in tests)

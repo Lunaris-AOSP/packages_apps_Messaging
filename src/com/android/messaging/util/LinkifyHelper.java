@@ -5,11 +5,10 @@
 
 package com.android.messaging.util;
 
-import android.text.SpannableString;
+import android.text.Spannable;
 import android.text.style.URLSpan;
 import android.text.util.Linkify;
 import android.util.Log;
-import android.widget.TextView;
 
 import androidx.core.util.Pair;
 
@@ -31,20 +30,18 @@ public class LinkifyHelper {
 
     // This could have been simpler, but Linkify.addLinks() removes existing links
     // and PHONE_NUMBERS also matches parts of the geo-url
-    public static boolean addLinks(TextView text) {
+    public static boolean addLinks(Spannable text) {
         boolean ret;
 
         // We need to add and know the geo spans first since Linkify will replace them with
         // phone numbers - therefore we remove those later and replace them with the geo ones
         // again
         Linkify.addLinks(text, GEO_URL_PATTERN, null);
-        SpannableString geoSpannable = SpannableString.valueOf(text.getText());
-        final URLSpan[] geoSpans = geoSpannable.getSpans(0, geoSpannable.length(), URLSpan.class);
+        final URLSpan[] geoSpans = text.getSpans(0, text.length(), URLSpan.class);
 
         ArrayList<Pair<Integer, Integer>> geoSpanPairs = new ArrayList<>();
         for (URLSpan geoSpan : geoSpans) {
-            geoSpanPairs.add(new Pair<>(geoSpannable.getSpanStart(geoSpan),
-                    geoSpannable.getSpanEnd(geoSpan)));
+            geoSpanPairs.add(new Pair<>(text.getSpanStart(geoSpan), text.getSpanEnd(geoSpan)));
         }
 
         // We want "ALL" but that's deprecated due to Linkify.MAP_ADDRESSES
@@ -52,14 +49,13 @@ public class LinkifyHelper {
 
         // This will remove our existing spans
         ret = Linkify.addLinks(text, mask);
-        SpannableString s = SpannableString.valueOf(text.getText());
 
         if (geoSpans.length > 0) {
             ret = true;
-            final URLSpan[] allSpans = s.getSpans(0, s.length(), URLSpan.class);
+            final URLSpan[] allSpans = text.getSpans(0, text.length(), URLSpan.class);
             for (int i = allSpans.length - 1; i >= 0; i--) {
-                int spanStart = s.getSpanStart(allSpans[i]);
-                int spanEnd = s.getSpanEnd(allSpans[i]);
+                int spanStart = text.getSpanStart(allSpans[i]);
+                int spanEnd = text.getSpanEnd(allSpans[i]);
                 for (Pair<Integer, Integer> pair : geoSpanPairs) {
                     if (spanStart >= pair.first && spanStart <= pair.second) {
                         // We have found a span within a geo span
@@ -68,11 +64,10 @@ public class LinkifyHelper {
                                     " since it's in range of a geo span (" + pair.first + ", " +
                                     pair.second + ")");
                         }
-                        s.removeSpan(allSpans[i]);
+                        text.removeSpan(allSpans[i]);
                     }
                 }
             }
-            text.setText(s);
             // Add the geo spans again
             Linkify.addLinks(text, GEO_URL_PATTERN, null);
         }

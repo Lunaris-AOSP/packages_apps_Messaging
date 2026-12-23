@@ -24,4 +24,11 @@
 
     <!-- Start new chat button on the main screen -->
     <string name="start_chat">Start chat</string>
+
+    <string name="attachment_camera">Camera</string>
+    <string name="attachment_gallery">Gallery</string>
+
+    <string name="more_options">More options</string>
+
+    <string name="scroll_to_newest_message">Scroll to newest message</string>
 </resources>

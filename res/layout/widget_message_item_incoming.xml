@@ -15,106 +15,88 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-
-<RelativeLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_message_item_incoming"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingBottom="8dp"
-    android:paddingStart="8dip"
-    android:paddingEnd="8dip" >
+    android:gravity="start|bottom"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
 
     <FrameLayout
-        android:id="@+id/avatarFrame"
-        android:layout_gravity="top"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content">
-        <ImageView
-            android:id="@+id/avatarShadow"
-            style="@style/WidgetConversationItemIncomingAvatarShadow"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:src="@drawable/ic_widget_avatar_shadow"
-            android:layout_marginTop="-4dp"
-            android:importantForAccessibility="no"
-            android:contentDescription="@null" />
+
         <ImageView
             android:id="@+id/avatarView"
-            style="@style/WidgetConversationItemAvatarIncoming"
             android:layout_width="@dimen/contact_icon_view_normal_size"
             android:layout_height="@dimen/contact_icon_view_normal_size"
-            android:layout_gravity="center_vertical"
-            android:scaleType="fitXY"
+            android:layout_marginEnd="8dp"
             android:importantForAccessibility="no"
-            android:contentDescription="@null" />
+            android:scaleType="fitXY" />
+
         <ImageView
             android:id="@+id/conversation_failed_status_icon"
-            style="@style/WidgetConversationItemFailed"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:src="@drawable/ic_failed_status_red"
-            android:visibility="gone"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="bottom|end"
             android:importantForAccessibility="no"
-            android:contentDescription="@null"/>
+            android:src="@drawable/ic_ms_error_24"
+            android:tint="@color/widget_error_color"
+            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout
-        android:layout_gravity="top"
-        android:orientation="vertical"
-        style="@style/WidgetConversationItemBodyIncoming"
-        android:background="@drawable/widget_msg_bubble_incoming"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content" >
+        android:layout_height="wrap_content"
+        android:background="@drawable/widget_msg_bubble_incoming"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="8dp">
 
-        <TextView android:id="@+id/message"
-            style="@style/WidgetConversationItemWidget"
+        <TextView
+            android:id="@+id/message"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textAppearance="?android:attr/textAppearanceSmallInverse"
-            android:textSize="16sp"
-            android:paddingTop="6dp"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
-            android:layout_marginBottom="3dip"
-            android:layout_alignParentBottom="true"
-            android:textColor="@color/widget_incoming_text_color"
-            android:ellipsize="end" />
+            android:ellipsize="end"
+            android:textColor="@color/widget_text_color"
+            android:textSize="16sp" />
 
-        <TextView android:id="@+id/date"
-            style="@style/WidgetConversationItemDate"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp"
-            android:layout_marginBottom="9dip"
-            android:textSize="12sp"
-            android:layout_height="wrap_content"
+        <TextView
+            android:id="@+id/date"
             android:layout_width="wrap_content"
-            android:textAppearance="?android:attr/textAppearanceSmallInverse"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:singleLine="true"
-            android:textColor="@color/timestamp_text_incoming" />
+            android:textColor="@color/widget_secondary_text_color"
+            android:textSize="12sp" />
 
         <FrameLayout
             android:id="@+id/attachmentFrame"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp">
+
             <ImageView
                 android:id="@+id/attachment"
-                style="@style/WidgetConversationItemAttachment"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:importantForAccessibility="no"
                 android:adjustViewBounds="true"
-                android:contentDescription="@null"/>
+                android:importantForAccessibility="no" />
+
             <ImageView
                 android:id="@+id/playButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_gravity="center"
-                android:visibility="gone"
-                android:src="@drawable/ic_play_light"
                 android:importantForAccessibility="no"
-                android:contentDescription="@null"/>
+                android:src="@drawable/ic_ms_play_arrow_24"
+                android:tint="@android:color/white"
+                android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
-</RelativeLayout>
+</LinearLayout>

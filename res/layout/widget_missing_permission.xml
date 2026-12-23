@@ -14,13 +14,14 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-
-<TextView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_height="match_parent"
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
-    android:text="@string/required_permissions_promo"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:freezesText="true"
     android:gravity="center"
-    style="@android:style/TextAppearance.Medium"
-    android:background="@color/action_bar_background_color"
-    android:freezesText="true" />
+    android:padding="20dp"
+    android:text="@string/required_permissions_promo"
+    android:textColor="@color/widget_text_color"
+    android:textSize="16sp" />

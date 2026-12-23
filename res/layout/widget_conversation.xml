@@ -15,95 +15,73 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-
-<RelativeLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="@dimen/widget_margin"
-    android:background="@android:color/transparent" >
+    android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:orientation="vertical">
+
     <LinearLayout
         android:id="@+id/widget_header"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="64dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="10dip"
-        android:paddingEnd="10dip"
-        android:layout_alignParentTop="true">
+        android:paddingStart="20dp"
+        android:paddingEnd="8dp">
+
         <TextView
             android:id="@+id/widget_label"
-            style="@style/WidgetConversationTitle"
+            style="@style/WidgetTitle"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_width="0dip"
-            android:layout_weight = "1"
-            android:layout_gravity="center_vertical"
+            android:layout_weight="1"
             android:freezesText="true" />
+
         <ImageView
             android:id="@+id/launcher_icon"
-            android:src="@mipmap/ic_launcher"
-            android:layout_height="wrap_content"
-            android:layout_width="0dip"
-            android:layout_weight = "1"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:importantForAccessibility="no"
             android:scaleType="fitStart"
-            android:paddingTop="12dip"
-            android:paddingBottom="12dip"
-            android:visibility="gone"
-            android:importantForAccessibility="no" />
+            android:src="@mipmap/ic_launcher"
+            android:visibility="gone" />
+
         <ImageButton
             android:id="@+id/widget_goto_conversation_list"
-            style="@style/WidgetHeaderImage"
-            android:layout_width="@dimen/widget_header_new_conv_button_width"
-            android:layout_height="match_parent"
-            android:src="@drawable/ic_widget_list"
-            android:background="?android:attr/selectableItemBackground"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_item_background"
             android:contentDescription="@string/widget_conversation_list_content_description"
-            android:layout_gravity="center_vertical" />
+            android:src="@drawable/ic_ms_chat_24"
+            android:tint="@color/widget_accent_color" />
     </LinearLayout>
+
     <ListView
         android:id="@+id/message_list"
-        android:layout_below="@+id/top_line"
-        android:layout_above="@+id/bottom_line"
-        android:layout_marginTop="-2dp"
         android:layout_width="match_parent"
-        android:layout_height="0dip"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="@null"
         android:drawSelectorOnTop="true"
-        android:transcriptMode="alwaysScroll"
-        android:stackFromBottom="true"
         android:overScrollMode="never"
-        android:divider="@null" />
+        android:stackFromBottom="true"
+        android:transcriptMode="alwaysScroll" />
+
     <TextView
         android:id="@+id/widget_configuration"
-        style="@style/WidgetConversationTitle"
-        android:layout_below="@+id/top_line"
-        android:layout_above="@+id/bottom_line"
+        style="@style/WidgetTitle"
         android:layout_width="match_parent"
-        android:layout_height="0dip"
-        android:orientation="horizontal"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:gravity="center_vertical"
-        android:visibility="gone"
-        android:singleLine="false"
-        android:paddingEnd="20dp"
         android:paddingStart="20dp"
+        android:paddingEnd="20dp"
         android:paddingBottom="20dp"
-        android:text="@string/tap_to_configure" />
-    <ImageView
-        android:id="@id/top_line"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/widget_hr"
-        android:importantForAccessibility="no"
-        android:contentDescription="@null"
-        android:layout_marginTop="-2dp"
-        android:layout_below="@id/widget_header"
-        />
-    <ImageView
-        android:id="@id/bottom_line"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/widget_hr"
-        android:importantForAccessibility="no"
-        android:contentDescription="@null"
-        android:layout_marginTop="-2dp"
-        android:layout_alignParentBottom="true"
-        />
-</RelativeLayout>
+        android:singleLine="false"
+        android:text="@string/tap_to_configure"
+        android:visibility="gone" />
+</LinearLayout>

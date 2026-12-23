@@ -18,9 +18,9 @@
 package com.android.messaging.datamodel;
 
 import android.provider.BaseColumns;
+import android.provider.OpenableColumns;
 import android.support.v7.mms.pdu.ContentType;
 
-import com.android.ex.photo.provider.PhotoContract.PhotoViewColumns;
 import com.android.messaging.datamodel.DatabaseHelper.MessageColumns;
 import com.android.messaging.datamodel.DatabaseHelper.PartColumns;
 import com.android.messaging.datamodel.DatabaseHelper.ParticipantColumns;
@@ -75,11 +75,11 @@ public class ConversationImagePartsView {
 
     static class Columns implements BaseColumns {
         static final String CONVERSATION_ID = MessageColumns.CONVERSATION_ID;
-        static final String URI = PhotoViewColumns.URI;
-        static final String SENDER_FULL_NAME = PhotoViewColumns.NAME;
-        static final String CONTENT_URI = PhotoViewColumns.CONTENT_URI;
-        static final String THUMBNAIL_URI = PhotoViewColumns.THUMBNAIL_URI;
-        static final String CONTENT_TYPE = PhotoViewColumns.CONTENT_TYPE;
+        static final String URI = "uri";
+        static final String SENDER_FULL_NAME = OpenableColumns.DISPLAY_NAME;
+        static final String CONTENT_URI = "contentUri";
+        static final String THUMBNAIL_URI = "thumbnailUri";
+        static final String CONTENT_TYPE = "contentType";
         // Columns in addition to those specified by PhotoContract
         static final String DISPLAY_DESTINATION = ParticipantColumns.DISPLAY_DESTINATION;
         static final String RECEIVED_TIMESTAMP = MessageColumns.RECEIVED_TIMESTAMP;
@@ -88,11 +88,11 @@ public class ConversationImagePartsView {
 
     public interface PhotoViewQuery {
         String[] PROJECTION = {
-            PhotoViewColumns.URI,
-            PhotoViewColumns.NAME,
-            PhotoViewColumns.CONTENT_URI,
-            PhotoViewColumns.THUMBNAIL_URI,
-            PhotoViewColumns.CONTENT_TYPE,
+            Columns.URI,
+            Columns.SENDER_FULL_NAME,
+            Columns.CONTENT_URI,
+            Columns.THUMBNAIL_URI,
+            Columns.CONTENT_TYPE,
             // Columns in addition to those specified by PhotoContract
             Columns.DISPLAY_DESTINATION,
             Columns.RECEIVED_TIMESTAMP,

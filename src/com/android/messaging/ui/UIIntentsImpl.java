@@ -25,10 +25,7 @@ import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Point;
-import android.graphics.Rect;
 import android.net.Uri;
-import android.os.Bundle;
 import android.provider.ContactsContract.Contacts;
 import android.provider.ContactsContract.Intents;
 import android.provider.MediaStore;
@@ -39,9 +36,7 @@ import androidx.annotation.Nullable;
 import androidx.core.app.TaskStackBuilder;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import com.android.ex.photo.Intents.PhotoViewIntentBuilder;
 import com.android.messaging.R;
-import com.android.messaging.datamodel.ConversationImagePartsView;
 import com.android.messaging.datamodel.MediaScratchFileProvider;
 import com.android.messaging.datamodel.MessagingContentProvider;
 import com.android.messaging.datamodel.data.MessageData;
@@ -54,11 +49,10 @@ import com.android.messaging.ui.appsettings.PerSubscriptionSettingsActivity;
 import com.android.messaging.ui.appsettings.SettingsActivity;
 import com.android.messaging.ui.conversation.ConversationActivity;
 import com.android.messaging.ui.conversation.LaunchConversationActivity;
-import com.android.messaging.ui.conversationlist.ArchivedConversationListActivity;
 import com.android.messaging.ui.conversationlist.ConversationListActivity;
 import com.android.messaging.ui.conversationlist.ForwardMessageActivity;
 import com.android.messaging.ui.conversationsettings.PeopleAndOptionsActivity;
-import com.android.messaging.ui.photoviewer.BuglePhotoViewActivity;
+import com.android.messaging.ui.photoviewer.PhotoViewerActivity;
 import com.android.messaging.util.Assert;
 import com.android.messaging.util.ConversationIdSet;
 import com.android.messaging.util.LogUtil;
@@ -69,9 +63,6 @@ import com.android.messaging.util.UriUtil;
  * A central repository of Intents used to start activities.
  */
 public class UIIntentsImpl extends UIIntents {
-    private static final String CALL_TARGET_CLICK_KEY = "touchPoint";
-    private static final String CALL_TARGET_CLICK_EXTRA_KEY =
-            "android.telecom.extra.OUTGOING_CALL_EXTRAS";
     private static final String MEDIA_SCANNER_CLASS =
             "com.android.providers.media.MediaScannerService";
     private static final String MEDIA_SCANNER_PACKAGE = "com.android.providers.media";
@@ -81,8 +72,7 @@ public class UIIntentsImpl extends UIIntents {
      * Get an intent which takes you to a conversation
      */
     private Intent getConversationActivityIntent(final Context context,
-            final String conversationId, final MessageData draft,
-            final boolean withCustomTransition) {
+            final String conversationId, final MessageData draft) {
         final Intent intent = new Intent(context, ConversationActivity.class);
 
         // Always try to reuse the same ConversationActivity in the current task so that we don't
@@ -115,9 +105,6 @@ public class UIIntentsImpl extends UIIntents {
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
         }
-        if (withCustomTransition) {
-            intent.putExtra(UI_INTENT_EXTRA_WITH_CUSTOM_TRANSITION, true);
-        }
 
         if (!(context instanceof Activity)) {
             // If the caller supplies an application context, and not an activity context, we must
@@ -148,19 +135,14 @@ public class UIIntentsImpl extends UIIntents {
 
     @Override
     public void launchConversationActivity(final Context context,
-            final String conversationId, final MessageData draft, final Bundle activityOptions,
-            final boolean withCustomTransition) {
-        Assert.isTrue(!withCustomTransition || activityOptions != null);
-        final Intent intent = getConversationActivityIntent(context, conversationId, draft,
-                withCustomTransition);
-        context.startActivity(intent, activityOptions);
+            final String conversationId, final MessageData draft) {
+        context.startActivity(getConversationActivityIntent(context, conversationId, draft));
     }
 
     @Override
     public void launchConversationActivityNewTask(
             final Context context, final String conversationId) {
-        final Intent intent = getConversationActivityIntent(context, conversationId, null,
-                false /* withCustomTransition */);
+        final Intent intent = getConversationActivityIntent(context, conversationId, null);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
     }
@@ -173,16 +155,14 @@ public class UIIntentsImpl extends UIIntents {
                 : MessageData.createDraftSmsMessage(conversationId, null, smsBody);
         TaskStackBuilder.create(context)
                 .addNextIntentWithParentStack(
-                        getConversationActivityIntent(context, conversationId, messageData,
-                                false /* withCustomTransition */))
+                        getConversationActivityIntent(context, conversationId, messageData))
                 .startActivities();
     }
 
     @Override
     public void launchCreateNewConversationActivity(final Context context,
             final MessageData draft) {
-        final Intent intent = getConversationActivityIntent(context, null, draft,
-                false /* withCustomTransition */);
+        final Intent intent = getConversationActivityIntent(context, null, draft);
         context.startActivity(intent);
     }
 
@@ -203,33 +183,21 @@ public class UIIntentsImpl extends UIIntents {
     }
 
     @Override
-    public void launchArchivedConversationsActivity(final Context context) {
-        final Intent intent = new Intent(context, ArchivedConversationListActivity.class);
-        context.startActivity(intent);
-    }
-
-    @Override
     public void launchBlockedParticipantsActivity(final Context context) {
         final Intent intent = new Intent(context, BlockedParticipantsActivity.class);
         context.startActivity(intent);
     }
 
     @Override
-    public void launchPeopleAndOptionsActivity(final Activity activity,
-            final String conversationId) {
-        final Intent intent = new Intent(activity, PeopleAndOptionsActivity.class);
-        intent.putExtra(UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
-        activity.startActivityForResult(intent, 0);
+    public Intent getPeopleAndOptionsIntent(final Context context, final String conversationId) {
+        return new Intent(context, PeopleAndOptionsActivity.class)
+                .putExtra(UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
     }
 
     @Override
-    public void launchPhoneCallActivity(final Context context, final String phoneNumber,
-                                        final Point clickPosition) {
+    public void launchPhoneCallActivity(final Context context, final String phoneNumber) {
         final Intent intent = new Intent(Intent.ACTION_CALL,
                 Uri.parse(UriUtil.SCHEME_TEL + phoneNumber));
-        final Bundle extras = new Bundle();
-        extras.putParcelable(CALL_TARGET_CLICK_KEY, clickPosition);
-        intent.putExtra(CALL_TARGET_CLICK_EXTRA_KEY, extras);
         startExternalActivity(context, intent);
     }
 
@@ -277,24 +245,9 @@ public class UIIntentsImpl extends UIIntents {
     }
 
     @Override
-    public void launchFullScreenPhotoViewer(final Activity activity, final Uri initialPhoto,
-            final Rect initialPhotoBounds, final Uri photosUri) {
-        final PhotoViewIntentBuilder builder =
-                com.android.ex.photo.Intents.newPhotoViewIntentBuilder(
-                        activity, BuglePhotoViewActivity.class);
-        builder.setPhotosUri(photosUri.toString());
-        builder.setInitialPhotoUri(initialPhoto.toString());
-        builder.setProjection(ConversationImagePartsView.PhotoViewQuery.PROJECTION);
-
-        // Set the location of the imageView so that the photoviewer can animate from that location
-        // to full screen.
-        builder.setScaleAnimation(initialPhotoBounds.left, initialPhotoBounds.top,
-                initialPhotoBounds.width(), initialPhotoBounds.height());
-
-        builder.setDisplayThumbsFullScreen(false);
-        builder.setMaxInitialScale(8);
-        activity.startActivity(builder.build());
-        activity.overridePendingTransition(0, 0);
+    public void launchFullScreenPhotoViewer(final Context context, final Uri initialPhoto,
+            final Uri photosUri) {
+        context.startActivity(PhotoViewerActivity.getIntent(context, initialPhoto, photosUri));
     }
 
     @Override
@@ -335,8 +288,7 @@ public class UIIntentsImpl extends UIIntents {
     @Override
     public PendingIntent getPendingIntentForConversationActivity(final Context context,
             final String conversationId, final MessageData draft) {
-        final Intent intent = getConversationActivityIntent(context, conversationId, draft,
-                false /* withCustomTransition */);
+        final Intent intent = getConversationActivityIntent(context, conversationId, draft);
         // Ensure that the platform doesn't reuse PendingIntents across conversations
         intent.setData(MessagingContentProvider.buildConversationMetadataUri(conversationId));
         return getPendingIntentWithParentStack(context, intent, 0);
@@ -345,8 +297,7 @@ public class UIIntentsImpl extends UIIntents {
     @Override
     public Intent getIntentForConversationActivity(final Context context,
             final String conversationId, final MessageData draft) {
-        return getConversationActivityIntent(context, conversationId, draft,
-                false /* withCustomTransition */);
+        return getConversationActivityIntent(context, conversationId, draft);
     }
 
     @Override
@@ -460,8 +411,7 @@ public class UIIntentsImpl extends UIIntents {
     @Override
     public PendingIntent getWidgetPendingIntentForConversationActivity(final Context context,
             final String conversationId, final int requestCode) {
-        final Intent intent = getConversationActivityIntent(context, null, null,
-                false /* withCustomTransition */);
+        final Intent intent = getConversationActivityIntent(context, null, null);
         if (conversationId != null) {
             intent.putExtra(UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
 

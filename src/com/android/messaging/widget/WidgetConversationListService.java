@@ -27,7 +27,6 @@ import android.os.Bundle;
 import android.support.v7.mms.pdu.ContentType;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
-import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
@@ -41,7 +40,7 @@ import com.android.messaging.datamodel.data.ConversationListData;
 import com.android.messaging.datamodel.data.ConversationListItemData;
 import com.android.messaging.sms.MmsUtils;
 import com.android.messaging.ui.UIIntents;
-import com.android.messaging.ui.conversationlist.ConversationListItemView;
+import com.android.messaging.ui.conversationlist.ConversationDescriptions;
 import com.android.messaging.util.Dates;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.PhoneUtils;
@@ -190,8 +189,7 @@ public class WidgetConversationListService extends RemoteViewsService {
 
                 // Set the accessibility TalkBack text
                 remoteViews.setContentDescription(R.id.widget_conversation_list_item,
-                        ConversationListItemView.buildContentDescription(mContext.getResources(),
-                                conv, new TextPaint()));
+                        ConversationDescriptions.describe(mContext.getResources(), conv));
 
                 return remoteViews;
             }

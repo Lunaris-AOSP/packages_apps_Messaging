@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (C) 2026 Lunaris AOSP
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <color name="window_background">@android:color/system_surface_dark</color>
+    <color name="widget_background_color">@android:color/system_surface_container_low_dark</color>
+    <color name="widget_text_color">@android:color/system_on_surface_dark</color>
+    <color name="widget_secondary_text_color">@android:color/system_on_surface_variant_dark</color>
+    <color name="widget_accent_color">@android:color/system_primary_dark</color>
+    <color name="widget_error_color">@android:color/system_error_dark</color>
+    <color name="widget_incoming_background_color">@android:color/system_surface_container_highest_dark</color>
+    <color name="widget_outgoing_background_color">@android:color/system_primary_container_dark</color>
+    <color name="widget_outgoing_text_color">@android:color/system_on_primary_container_dark</color>
+</resources>

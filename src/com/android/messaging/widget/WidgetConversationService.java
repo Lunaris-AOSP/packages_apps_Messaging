@@ -215,8 +215,6 @@ public class WidgetConversationService extends RemoteViewsService {
                 // Show the avatar (and shadow) when grande size, otherwise hide it.
                 remoteViews.setViewVisibility(R.id.avatarView, includeAvatar ?
                         View.VISIBLE : View.GONE);
-                remoteViews.setViewVisibility(R.id.avatarShadow, includeAvatar ?
-                        View.VISIBLE : View.GONE);
 
                 final Uri avatarUri = AvatarUriUtil.createAvatarUri(
                         message.getSenderProfilePhotoUri(),
@@ -378,7 +376,7 @@ public class WidgetConversationService extends RemoteViewsService {
                 final Spannable colorStr = new SpannableString(statusText);
                 if (showInRed) {
                     colorStr.setSpan(new ForegroundColorSpan(
-                            mContext.getResources().getColor(R.color.timestamp_text_failed,
+                            mContext.getResources().getColor(R.color.widget_error_color,
                                     mContext.getTheme())),
                             0, statusText.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }

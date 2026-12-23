@@ -82,6 +82,7 @@
         android:name="com.android.messaging.BugleApplication"
         android:allowBackup="false"
         android:appCategory="social"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
@@ -94,7 +95,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
             android:screenOrientation="user"
-            android:theme="@style/LaunchTheme">
+            android:theme="@style/BugleTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -132,22 +133,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Displays a list of archived conversations -->
-        <activity
-            android:name=".ui.conversationlist.ArchivedConversationListActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:label="@string/archived_activity_title"
-            android:parentActivityName="com.android.messaging.ui.conversationlist.ConversationListActivity"
-            android:screenOrientation="user"
-            android:theme="@style/BugleTheme.ArchivedConversationListActivity" />
-
         <!-- Displays the contents of a single conversation -->
         <activity
             android:name=".ui.conversation.ConversationActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:parentActivityName="com.android.messaging.ui.conversationlist.ConversationListActivity"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.ConversationActivity"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <!-- Blocked Participants -->
@@ -161,12 +152,10 @@
 
         <!-- Full-screen photo viewer -->
         <activity
-            android:name=".ui.photoviewer.BuglePhotoViewActivity"
+            android:name=".ui.photoviewer.PhotoViewerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:label="@string/photo_view_activity_title"
-            android:screenOrientation="user"
-            android:theme="@style/BuglePhotoViewTheme"
-            />
+            android:screenOrientation="user" />
 
         <!-- Settings -->
         <activity
@@ -175,7 +164,7 @@
             android:label="@string/settings_activity_title"
             android:parentActivityName="com.android.messaging.ui.conversationlist.ConversationListActivity"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.SettingsActivity" />
+            android:theme="@style/BugleTheme" />
 
         <activity
             android:name=".ui.appsettings.PerSubscriptionSettingsActivity"
@@ -183,7 +172,7 @@
             android:label="@string/advanced_settings_activity_title"
             android:parentActivityName="com.android.messaging.ui.appsettings.SettingsActivity"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.SettingsActivity" />
+            android:theme="@style/BugleTheme" />
 
         <activity
             android:name=".ui.appsettings.ApplicationSettingsActivity"
@@ -192,7 +181,7 @@
             android:label="@string/general_settings_activity_title"
             android:parentActivityName="com.android.messaging.ui.appsettings.SettingsActivity"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.SettingsActivity">
+            android:theme="@style/BugleTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -209,7 +198,7 @@
             android:excludeFromRecents="true"
             android:exported="true"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.DialogActivity">
+            android:theme="@style/BugleTheme">
             <intent-filter
                 android:label="@string/share_intent_label">
                 <action android:name="android.intent.action.SEND" />
@@ -240,9 +229,7 @@
         <activity
             android:name=".ui.LicenseActivity"
             android:exported="true"
-            android:label="@string/menu_license"
-            android:theme="@android:style/Theme.Holo.Light.Dialog">
-        </activity>
+            android:label="@string/menu_license" />
 
         <!-- Message Forwarding -->
         <activity
@@ -250,7 +237,7 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:label="@string/forward_message_activity_title"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.DialogActivity">
+            android:theme="@style/BugleTheme">
         </activity>
 
         <!-- Entry point for handling remote input/actions. Currently, this is only used by Android
@@ -393,7 +380,7 @@
             android:label="@string/class_0_message_activity"
             android:launchMode="singleTask"
             android:screenOrientation="user"
-            android:theme="@style/BugleTheme.DialogActivity">
+            android:theme="@style/BugleTheme.Dialog">
         </activity>
 
         <receiver

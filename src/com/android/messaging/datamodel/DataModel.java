@@ -38,13 +38,11 @@ import com.android.messaging.datamodel.data.ConversationListData.ConversationLis
 import com.android.messaging.datamodel.data.DraftMessageData;
 import com.android.messaging.datamodel.data.LaunchConversationData;
 import com.android.messaging.datamodel.data.LaunchConversationData.LaunchConversationDataListener;
-import com.android.messaging.datamodel.data.MediaPickerData;
 import com.android.messaging.datamodel.data.MessagePartData;
 import com.android.messaging.datamodel.data.ParticipantData;
 import com.android.messaging.datamodel.data.ParticipantListItemData;
 import com.android.messaging.datamodel.data.PeopleAndOptionsData;
 import com.android.messaging.datamodel.data.PeopleAndOptionsData.PeopleAndOptionsDataListener;
-import com.android.messaging.datamodel.data.PeopleOptionsItemData;
 import com.android.messaging.datamodel.data.SettingsData;
 import com.android.messaging.datamodel.data.SettingsData.SettingsDataListener;
 import com.android.messaging.datamodel.data.SubscriptionListData;
@@ -78,12 +76,8 @@ public abstract class DataModel {
     public abstract ContactPickerData createContactPickerData(final Context context,
             final ContactPickerDataListener listener);
 
-    public abstract MediaPickerData createMediaPickerData(final Context context);
-
     public abstract LaunchConversationData createLaunchConversationData(
             LaunchConversationDataListener listener);
-
-    public abstract PeopleOptionsItemData createPeopleOptionsItemData(final Context context);
 
     public abstract PeopleAndOptionsData createPeopleAndOptionsData(final String conversationId,
             final Context context, final PeopleAndOptionsDataListener listener);

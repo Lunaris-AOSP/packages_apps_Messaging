@@ -55,14 +55,6 @@ public final class BuglePrefsKeys {
         = "latest_notification_message_timestamp";
 
     /**
-     * The last selected chooser index in the media picker.
-     */
-    public static final String SELECTED_MEDIA_PICKER_CHOOSER_INDEX
-            = "selected_media_picker_chooser_index";
-    public static final int SELECTED_MEDIA_PICKER_CHOOSER_INDEX_DEFAULT
-            = -1;
-
-    /**
      * The attempt number when retrying ProcessPendingMessagesAction
      */
     public static final String PROCESS_PENDING_MESSAGES_RETRY_COUNT

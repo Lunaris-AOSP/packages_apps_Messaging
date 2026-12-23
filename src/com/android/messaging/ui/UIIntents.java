@@ -21,12 +21,7 @@ import android.app.PendingIntent;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Point;
-import android.graphics.Rect;
 import android.net.Uri;
-import android.os.Bundle;
-
-import androidx.fragment.app.Fragment;
 
 import com.android.messaging.Factory;
 import com.android.messaging.datamodel.data.MessageData;
@@ -46,12 +41,6 @@ public abstract class UIIntents {
     // Sending draft data (from share intent / message forwarding) to the ConversationActivity.
     public static final String UI_INTENT_EXTRA_DRAFT_DATA = "draft_data";
 
-    // The request code for picking a media from the Document picker.
-    public static final int REQUEST_PICK_MEDIA_FROM_DOCUMENT_PICKER = 1400;
-
-    // The request code for picking a contact card from existing Contacts apps.
-    public static final int REQUEST_PICK_CONTACT_CARD = 1500;
-
     // Indicates what type of notification this applies to (See BugleNotifications:
     // UPDATE_NONE, UPDATE_MESSAGES, UPDATE_ERRORS, UPDATE_ALL)
     public static final String UI_INTENT_EXTRA_NOTIFICATIONS_UPDATE = "notifications_update";
@@ -64,9 +53,6 @@ public abstract class UIIntents {
 
     // For the widget to go to the ConversationList from the Conversation.
     public static final String UI_INTENT_EXTRA_GOTO_CONVERSATION_LIST = "goto_conv_list";
-
-    // Indicates whether a conversation is launched with custom transition.
-    public static final String UI_INTENT_EXTRA_WITH_CUSTOM_TRANSITION = "with_custom_transition";
 
     public static final String ACTION_RESET_NOTIFICATIONS =
             "com.android.messaging.reset_notifications";
@@ -120,22 +106,10 @@ public abstract class UIIntents {
     public abstract void launchConversationListActivity(final Context context);
 
     /**
-     * Launch an activity to show a conversation. This method by default provides no additional
-     * activity options.
-     */
-    public void launchConversationActivity(final Context context,
-            final String conversationId, final MessageData draft) {
-        launchConversationActivity(context, conversationId, draft, null,
-                false /* withCustomTransition */);
-    }
-
-    /**
      * Launch an activity to show a conversation.
      */
     public abstract void launchConversationActivity(final Context context,
-            final String conversationId, final MessageData draft, final Bundle activityOptions,
-            final boolean withCustomTransition);
-
+            final String conversationId, final MessageData draft);
 
     /**
      * Launch an activity to show conversation with conversation list in back stack.
@@ -168,21 +142,14 @@ public abstract class UIIntents {
     /**
      * Launch an activity to show people & options for a given conversation.
      */
-    public abstract void launchPeopleAndOptionsActivity(final Activity context,
+    public abstract Intent getPeopleAndOptionsIntent(final Context context,
             final String conversationId);
 
     /**
      * Launch an external activity to handle a phone call
      * @param phoneNumber the phone number to call
-     * @param clickPosition is the location tapped to start this launch for transition use
      */
-    public abstract void launchPhoneCallActivity(final Context context, final String phoneNumber,
-                                                 final Point clickPosition);
-
-    /**
-     * Launch an activity to show archived conversations.
-     */
-    public abstract void launchArchivedConversationsActivity(final Context context);
+    public abstract void launchPhoneCallActivity(final Context context, final String phoneNumber);
 
     /**
      * Launch an activity to show blocked participants.
@@ -217,8 +184,8 @@ public abstract class UIIntents {
     /**
      * Launch full screen photo viewer.
      */
-    public abstract void launchFullScreenPhotoViewer(Activity activity, Uri initialPhoto,
-            Rect initialPhotoBounds, Uri photosUri);
+    public abstract void launchFullScreenPhotoViewer(Context context, Uri initialPhoto,
+            Uri photosUri);
 
     /**
      * Launch an activity to show general app settings

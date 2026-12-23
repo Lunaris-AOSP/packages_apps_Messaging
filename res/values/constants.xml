@@ -39,11 +39,6 @@
     <bool name="group_mms_pref_default" translatable="false">true</bool>
     <string name="mms_phone_number_pref_key" translatable="false">buglesub_mms_phone_number</string>
 
-    <integer name="mediapicker_transition_duration">600</integer><!-- ms -->
-    <integer name="compose_transition_duration">300</integer><!-- ms -->
-
-    <integer name="snackbar_translation_duration_ms">300</integer>
-
     <!-- Notification preferences -->
     <string name="notifications_group_children_key" translatable="false">notifications_group_children</string>
 
@@ -52,13 +47,4 @@
     <!-- format string for creating new files of unknown type. Passed to java.text.SimpleDateFormat. -->
     <string name="new_file_name_format" translatable="false">"yyyyMMdd_HHmmss"</string>
 
-    <!-- Swipe to Archive consts -->
-    <integer name="swipe_duration_ms">300</integer>
-    <integer name="swipe_max_fling_velocity_px_per_s">4000</integer>
-
-    <!-- Fab animation const -->
-    <integer name="fab_animation_duration_ms">300</integer>
-
-    <!-- Generic reveal view animation duration -->
-    <integer name="reveal_view_animation_duration">300</integer>
 </resources>

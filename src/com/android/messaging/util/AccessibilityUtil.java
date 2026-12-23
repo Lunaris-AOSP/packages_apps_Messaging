@@ -74,16 +74,6 @@ public class AccessibilityUtil {
         accessibilityManager.sendAccessibilityEvent(event);
     }
 
-    /**
-     * Check to see if the current layout is Right-to-Left. This check is only supported for
-     * API 17+.
-     * For earlier versions, this method will just return false.
-     * @return boolean Boolean indicating whether the currently locale is RTL.
-     */
-    public static boolean isLayoutRtl(final View view) {
-        return View.LAYOUT_DIRECTION_RTL == view.getLayoutDirection();
-    }
-
     public static String getVocalizedPhoneNumber(final Resources res, final String phoneNumber) {
         if (TextUtils.isEmpty(phoneNumber)) {
             return "";

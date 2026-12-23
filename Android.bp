@@ -56,30 +56,36 @@ messaging_java_defaults {
 android_app {
     name: "messaging",
 
-    srcs: ["src/**/*.java"],
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
+
+    kotlincflags: ["-Xjvm-default=all"],
 
     defaults: ["messaging_defaults"],
 
     static_libs: [
-        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
         "androidx.annotation_annotation",
-        "androidx.appcompat_appcompat",
         "androidx.collection_collection",
-        "androidx.core_core",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.core_core-ktx",
         "androidx.exifinterface_exifinterface",
-        "androidx.fragment_fragment",
-        "androidx.media_media",
-        "androidx.palette_palette",
-        "androidx.preference_preference",
-        "androidx.recyclerview_recyclerview",
-        "androidx.viewpager_viewpager",
-        "colorpicker",
+        "androidx.lifecycle_lifecycle-runtime-compose",
+        "androidx.lifecycle_lifecycle-runtime-ktx",
+        "androidx.loader_loader",
+        "androidx.localbroadcastmanager_localbroadcastmanager",
         "com.android.vcard",
-        "com.google.android.material_material",
         "guava",
+        "kotlinx-coroutines-android",
         "libchips",
         "libphonenumber",
-        "libphotoviewer",
     ],
 
     aaptflags: [
