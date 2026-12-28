@@ -45,6 +45,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     Pause(R.drawable.ic_ms_pause_24),
     Person(R.drawable.ic_ms_person_24),
     PersonAdd(R.drawable.ic_ms_person_add_24),
+    Pin(R.drawable.ic_ms_pin_24),
     Play(R.drawable.ic_ms_play_arrow_24),
     Save(R.drawable.ic_ms_save_24),
     Search(R.drawable.ic_ms_search_24),
@@ -57,6 +58,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     TextSize(R.drawable.ic_ms_format_size_24),
     Timer(R.drawable.ic_ms_timer_24),
     Unarchive(R.drawable.ic_ms_unarchive_24),
+    Unpin(R.drawable.ic_ms_unpin_24),
     Video(R.drawable.ic_ms_videocam_24),
     Work(R.drawable.ic_ms_work_24),
 }

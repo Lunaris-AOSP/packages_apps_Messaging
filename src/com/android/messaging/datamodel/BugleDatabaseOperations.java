@@ -572,6 +572,19 @@ public class BugleDatabaseOperations {
         Assert.isTrue(dbWrapper.getDatabase().inTransaction());
         final ContentValues values = new ContentValues();
         values.put(ConversationColumns.ARCHIVE_STATUS, isArchived ? 1 : 0);
+        if (isArchived) {
+            values.put(ConversationColumns.PINNED, 0);
+        }
+        updateConversationRowIfExists(dbWrapper, conversationId, values);
+    }
+
+    @DoesNotRunOnMainThread
+    public static void updateConversationPinnedInTransaction(final DatabaseWrapper dbWrapper,
+            final String conversationId, final boolean pinned) {
+        Assert.isNotMainThread();
+        Assert.isTrue(dbWrapper.getDatabase().inTransaction());
+        final ContentValues values = new ContentValues();
+        values.put(ConversationColumns.PINNED, pinned ? 1 : 0);
         updateConversationRowIfExists(dbWrapper, conversationId, values);
     }
 

@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.android.messaging.R
 import com.android.messaging.datamodel.MessagingContentProvider
 import com.android.messaging.datamodel.action.UpdateConversationArchiveStatusAction
+import com.android.messaging.datamodel.action.UpdateConversationPinnedAction
 import com.android.messaging.datamodel.action.UpdateDestinationBlockedAction
 import com.android.messaging.datamodel.data.ConversationListItemData
 import com.android.messaging.ui.BaseBugleActivity
@@ -90,6 +91,20 @@ class ConversationListActivity : BaseBugleActivity(), ConversationListActions {
             if (item.showDraft) MessagingContentProvider.buildDraftImagesUri(id)
             else MessagingContentProvider.buildConversationImagesUri(id)
         UIIntents.get().launchFullScreenPhotoViewer(this, uri, photos)
+    }
+
+    override fun setPinned(items: Collection<ConversationListItemData>, pinned: Boolean) {
+        val ids = items.map { it.conversationId }
+        updatePinned(ids, pinned)
+        val message = if (pinned) R.string.pinned_toast_message else R.string.unpinned_toast_message
+        showUndo(getString(message, ids.size)) { updatePinned(ids, !pinned) }
+    }
+
+    private fun updatePinned(ids: List<String>, pinned: Boolean) {
+        for (id in ids) {
+            if (pinned) UpdateConversationPinnedAction.pinConversation(id)
+            else UpdateConversationPinnedAction.unpinConversation(id)
+        }
     }
 
     override fun setArchived(items: Collection<ConversationListItemData>, archived: Boolean) {

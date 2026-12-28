@@ -55,4 +55,11 @@
     <string name="pinch_zoom_pref_title">Pinch to zoom conversation text</string>
     <string name="pinch_zoom_pref_summary">Pinch with two fingers in a conversation to resize message text</string>
     <string name="message_text_zoom_indicator"><xliff:g id="percent">%1$d</xliff:g>%%</string>
+
+    <!-- Pin conversations -->
+    <string name="action_pin">Pin</string>
+    <string name="action_unpin">Unpin</string>
+    <string name="pinned_toast_message"><xliff:g id="count">%1$d</xliff:g> pinned</string>
+    <string name="unpinned_toast_message"><xliff:g id="count">%1$d</xliff:g> unpinned</string>
+    <string name="pinned_conversation_content_description">Pinned</string>
 </resources>

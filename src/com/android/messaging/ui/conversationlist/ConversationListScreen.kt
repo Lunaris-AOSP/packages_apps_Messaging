@@ -107,6 +107,8 @@ interface ConversationListActions {
 
     fun openBlocked()
 
+    fun setPinned(items: Collection<ConversationListItemData>, pinned: Boolean)
+
     fun setArchived(items: Collection<ConversationListItemData>, archived: Boolean)
 
     fun canDelete(): Boolean
@@ -455,6 +457,21 @@ private fun SelectionBar(
             Modifier.weight(1f).padding(horizontal = 8.dp),
             style = MaterialTheme.typography.titleLargeEmphasized,
         )
+        if (items.none { it.isArchived }) {
+            val shouldPin = items.any { !it.isPinned }
+            IconButton(
+                {
+                    actions.setPinned(items, shouldPin)
+                    controller.selection.clear()
+                },
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Symbol(
+                    if (shouldPin) MessagingSymbol.Pin else MessagingSymbol.Unpin,
+                    stringResource(if (shouldPin) R.string.action_pin else R.string.action_unpin),
+                )
+            }
+        }
         if (items.any { !it.isArchived }) {
             IconButton(
                 {

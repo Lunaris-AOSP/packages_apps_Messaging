@@ -31,10 +31,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -324,6 +326,15 @@ private fun ConversationSummary(item: ConversationListItemData, modifier: Modifi
                 maxLines = if (unread) 3 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (item.isPinned) {
+                CompositionLocalProvider(LocalContentColor provides colors.primary) {
+                    Symbol(
+                        MessagingSymbol.Pin,
+                        stringResource(R.string.pinned_conversation_content_description),
+                        Modifier.size(16.dp),
+                    )
+                }
+            }
             if (unread) Box(Modifier.size(10.dp).background(colors.primary, CircleShape))
         }
     }
