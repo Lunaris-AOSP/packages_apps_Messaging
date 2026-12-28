@@ -41,6 +41,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     Info(R.drawable.ic_ms_info_24),
     Keyboard(R.drawable.ic_ms_keyboard_24),
     Keypad(R.drawable.ic_ms_dialpad_24),
+    MarkUnread(R.drawable.ic_ms_mark_chat_unread_24),
     Mic(R.drawable.ic_ms_mic_24),
     More(R.drawable.ic_ms_more_vert_24),
     Pause(R.drawable.ic_ms_pause_24),

@@ -20,8 +20,10 @@ import com.android.messaging.datamodel.data.ConversationListItemData
 import com.android.messaging.ui.common.CursorList
 import com.android.messaging.ui.common.LoaderScope
 
-class ConversationListController(activity: ComponentActivity, archived: Boolean) :
-    ConversationListDataListener {
+class ConversationListController(
+    activity: ComponentActivity,
+    private val archived: Boolean,
+) : ConversationListDataListener {
     var conversations by mutableStateOf<CursorList<ConversationListItemData>?>(null)
         private set
 
@@ -29,6 +31,9 @@ class ConversationListController(activity: ComponentActivity, archived: Boolean)
         private set
 
     var hasBlocked by mutableStateOf(false)
+        private set
+
+    var hasUnread by mutableStateOf(false)
         private set
 
     val selection = mutableStateMapOf<String, ConversationListItemData>()
@@ -51,6 +56,26 @@ class ConversationListController(activity: ComponentActivity, archived: Boolean)
     fun refresh() {
         val rows = cursor?.takeUnless { it.isClosed } ?: return
         conversations = CursorList(rows) { ConversationListItemData().apply { bind(it) } }
+        hasUnread = !archived && hasUnreadRows(rows)
+    }
+
+    private fun hasUnreadRows(rows: Cursor): Boolean {
+        val readIndex = rows.getColumnIndex("read")
+        val draftIndex = rows.getColumnIndex("show_draft")
+        if (readIndex < 0) return false
+        val savedPosition = rows.position
+        var found = false
+        if (rows.moveToFirst()) {
+            do {
+                val isDraft = draftIndex >= 0 && rows.getInt(draftIndex) == 1
+                if (!isDraft && rows.getInt(readIndex) == 0) {
+                    found = true
+                    break
+                }
+            } while (rows.moveToNext())
+        }
+        rows.moveToPosition(savedPosition)
+        return found
     }
 
     override fun setBlockedParticipantsAvailable(blockedAvailable: Boolean) {

@@ -70,6 +70,8 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
@@ -107,6 +109,10 @@ interface ConversationListActions {
 
     fun openBlocked()
 
+    fun setRead(items: Collection<ConversationListItemData>, read: Boolean)
+
+    fun markAllAsRead()
+
     fun setPinned(items: Collection<ConversationListItemData>, pinned: Boolean)
 
     fun setArchived(items: Collection<ConversationListItemData>, archived: Boolean)
@@ -139,6 +145,7 @@ fun ConversationListScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf<ConversationListItemData?>(null) }
     val motion = MaterialTheme.motionScheme
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val inboxList = rememberLazyListState()
     val archiveList = rememberLazyListState()
@@ -203,6 +210,7 @@ fun ConversationListScreen(
                         HomeBar(
                             tab,
                             inbox.hasBlocked,
+                            hasUnread = tab == 0 && inbox.hasUnread,
                             actions,
                             onSearch = { searchOpen = true },
                         )
@@ -391,10 +399,12 @@ private fun TrackNewestConversation(
 private fun HomeBar(
     tab: Int,
     hasBlocked: Boolean,
+    hasUnread: Boolean,
     actions: ConversationListActions,
     onSearch: () -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
+    val haptic = LocalHapticFeedback.current
     BarFrame(Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -424,6 +434,20 @@ private fun HomeBar(
                 stringResource(R.string.search_messages_content_description),
             )
         }
+        if (hasUnread) {
+            IconButton(
+                {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    actions.markAllAsRead()
+                },
+                shapes = IconButtonDefaults.shapes(),
+            ) {
+                Symbol(
+                    MessagingSymbol.Delivered,
+                    stringResource(R.string.action_mark_all_as_read),
+                )
+            }
+        }
         if (hasBlocked) {
             IconButton(actions::openBlocked, shapes = IconButtonDefaults.shapes()) {
                 Symbol(MessagingSymbol.Block, stringResource(R.string.blocked_contacts_title))
@@ -444,6 +468,7 @@ private fun SelectionBar(
 ) {
     val items = controller.selection.values.toList()
     val single = items.singleOrNull()
+    val haptic = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
     BarFrame(Modifier.padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 64.dp)) {
         FilledTonalIconButton(
@@ -457,6 +482,23 @@ private fun SelectionBar(
             Modifier.weight(1f).padding(horizontal = 8.dp),
             style = MaterialTheme.typography.titleLargeEmphasized,
         )
+        val shouldMarkRead = items.any { !it.isRead && !it.showDraft }
+        IconButton(
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                actions.setRead(items, shouldMarkRead)
+                controller.selection.clear()
+            },
+            shapes = IconButtonDefaults.shapes(),
+        ) {
+            Symbol(
+                if (shouldMarkRead) MessagingSymbol.Delivered else MessagingSymbol.MarkUnread,
+                stringResource(
+                    if (shouldMarkRead) R.string.action_mark_as_read
+                    else R.string.action_mark_as_unread
+                ),
+            )
+        }
         if (items.none { it.isArchived }) {
             val shouldPin = items.any { !it.isPinned }
             IconButton(

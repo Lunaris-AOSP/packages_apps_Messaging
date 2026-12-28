@@ -69,4 +69,11 @@
 
     <string name="action_copy_otp">Copy “<xliff:g id="code">%1$s</xliff:g>”</string>
     <string name="otp_copied_label">Copied</string>
+
+    <string name="action_mark_as_read">Mark as read</string>
+    <string name="action_mark_as_unread">Mark as unread</string>
+    <string name="action_mark_all_as_read">Mark all as read</string>
+    <string name="marked_read_toast_message"><xliff:g id="count">%1$d</xliff:g> marked as read</string>
+    <string name="marked_unread_toast_message"><xliff:g id="count">%1$d</xliff:g> marked as unread</string>
+    <string name="marked_all_read_toast_message">All messages marked as read</string>
 </resources>

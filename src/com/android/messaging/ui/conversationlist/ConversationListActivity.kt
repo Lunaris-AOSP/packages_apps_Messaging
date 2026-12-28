@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.android.messaging.R
 import com.android.messaging.datamodel.MessagingContentProvider
+import com.android.messaging.datamodel.action.MarkAsReadAction
+import com.android.messaging.datamodel.action.MarkConversationReadStatusAction
 import com.android.messaging.datamodel.action.UpdateConversationArchiveStatusAction
 import com.android.messaging.datamodel.action.UpdateConversationPinnedAction
 import com.android.messaging.datamodel.action.UpdateDestinationBlockedAction
@@ -91,6 +93,35 @@ class ConversationListActivity : BaseBugleActivity(), ConversationListActions {
             if (item.showDraft) MessagingContentProvider.buildDraftImagesUri(id)
             else MessagingContentProvider.buildConversationImagesUri(id)
         UIIntents.get().launchFullScreenPhotoViewer(this, uri, photos)
+    }
+
+    override fun setRead(items: Collection<ConversationListItemData>, read: Boolean) {
+        val changed =
+            items
+                .filter { item ->
+                    val isUnread = !item.isRead && !item.showDraft
+                    if (read) isUnread else !isUnread
+                }
+                .map { it.conversationId }
+                .ifEmpty { items.map { it.conversationId } }
+        updateRead(changed, read)
+        val message =
+            if (read) R.string.marked_read_toast_message else R.string.marked_unread_toast_message
+        showUndo(getString(message, changed.size)) { updateRead(changed, !read) }
+    }
+
+    override fun markAllAsRead() {
+        MarkConversationReadStatusAction.markAllAsRead()
+        lifecycleScope.launch {
+            snackbar.showSnackbar(getString(R.string.marked_all_read_toast_message))
+        }
+    }
+
+    private fun updateRead(ids: List<String>, read: Boolean) {
+        for (id in ids) {
+            if (read) MarkAsReadAction.markAsRead(id)
+            else MarkConversationReadStatusAction.markAsUnread(id)
+        }
     }
 
     override fun setPinned(items: Collection<ConversationListItemData>, pinned: Boolean) {
