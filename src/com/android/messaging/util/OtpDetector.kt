@@ -38,23 +38,25 @@ object OtpDetector {
     private val YEAR_RANGE = 1990..2099
 
     @JvmStatic
-    fun isOtpMessage(text: String?): Boolean {
-        if (text.isNullOrBlank() || text.length > MAX_OTP_MESSAGE_LENGTH) return false
+    fun extractOtpCode(text: String?): String? {
+        if (text.isNullOrBlank() || text.length > MAX_OTP_MESSAGE_LENGTH) return null
         val hasStrong = STRONG_OTP_KEYWORDS.containsMatchIn(text)
         if (!hasStrong) {
-            if (!WEAK_OTP_KEYWORDS.containsMatchIn(text)) return false
-            if (TRANSACTION_EXCLUSION.containsMatchIn(text)) return false
+            if (!WEAK_OTP_KEYWORDS.containsMatchIn(text)) return null
+            if (TRANSACTION_EXCLUSION.containsMatchIn(text)) return null
         }
-        return CODE_PATTERN.findAll(text).any { match ->
-            val digits = match.value.filter { it.isDigit() }
+        for (candidate in CODE_PATTERN.findAll(text)) {
+            val digits = candidate.value.filter { it.isDigit() }
             if (digits.length == 4) {
                 val asInt = digits.toIntOrNull()
-                // Avoid mistaking standalone calendar years (e.g., 2026) as OTPs unless other
-                // digits exist, while still allowing 4-digit codes outside typical year range.
-                asInt == null || asInt !in YEAR_RANGE
-            } else {
-                digits.length in 4..8
+                if (asInt == null || asInt !in YEAR_RANGE) return digits
+            } else if (digits.length in 5..8) {
+                return digits
             }
         }
+        return null
     }
+
+    @JvmStatic
+    fun isOtpMessage(text: String?): Boolean = extractOtpCode(text) != null
 }

@@ -79,6 +79,7 @@ import com.android.messaging.util.ImageUtils;
 import com.android.messaging.util.LogUtil;
 import com.android.messaging.util.NotificationPlayer;
 import com.android.messaging.util.NotificationsUtil;
+import com.android.messaging.util.OtpDetector;
 import com.android.messaging.util.PendingIntentConstants;
 import com.android.messaging.util.ThreadUtil;
 import com.android.messaging.util.UriUtil;
@@ -736,6 +737,7 @@ public class BugleNotifications {
                     context, notifBuilder, (MultiMessageNotificationState) notificationState,
                     avatarBitmap);
             addDownloadMmsAction(notifBuilder, wearableExtender, notificationState);
+            addCopyOtpAction(notifBuilder, notificationState);
             addWearableVoiceReplyAction(notifBuilder, wearableExtender, notificationState);
             addMarkAsReadAction(notifBuilder, notificationState);
         }
@@ -809,6 +811,33 @@ public class BugleNotifications {
         remoteInputBuilder.setChoices(choices);
         wearActionBuilder.addRemoteInput(remoteInputBuilder.build());
         wearableExtender.addAction(wearActionBuilder.build());
+    }
+
+    private static void addCopyOtpAction(final NotificationCompat.Builder notifBuilder,
+            final NotificationState notificationState) {
+        if (!(notificationState instanceof MultiMessageNotificationState)) {
+            return;
+        }
+        final MultiMessageNotificationState multiMessageNotificationState =
+                (MultiMessageNotificationState) notificationState;
+        final ConversationLineInfo convInfo =
+                multiMessageNotificationState.mConvList.mConvInfos.get(0);
+        final String otpCode = OtpDetector.extractOtpCode(convInfo.getLatestMessageText());
+        if (TextUtils.isEmpty(otpCode)) {
+            return;
+        }
+        final Context context = Factory.get().getApplicationContext();
+        final String conversationId = notificationState.mConversationIds.first();
+        final int requestCode = multiMessageNotificationState.getCopyOtpIntentRequestCode();
+        final PendingIntent copyIntent = UIIntents.get()
+                .getPendingIntentForCopyingOtp(context, conversationId, otpCode, requestCode);
+        final NotificationCompat.Action action = new NotificationCompat.Action.Builder(
+                R.drawable.ic_ms_content_copy_24,
+                context.getString(R.string.action_copy_otp, otpCode),
+                copyIntent)
+                .setShowsUserInterface(false)
+                .build();
+        notifBuilder.addAction(action);
     }
 
     private static void addMarkAsReadAction(final NotificationCompat.Builder notifBuilder,

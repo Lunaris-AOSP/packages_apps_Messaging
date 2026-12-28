@@ -7,14 +7,24 @@
 
 package com.android.messaging.ui.conversation
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
+import android.os.PersistableBundle
 import android.text.SpannableString
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.text.style.URLSpan
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -40,7 +50,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,9 +103,11 @@ import com.android.messaging.ui.common.rememberMediaImage
 import com.android.messaging.util.AvatarUriUtil
 import com.android.messaging.util.LinkifyHelper
 import com.android.messaging.util.OsUtil
+import com.android.messaging.util.OtpDetector
 import com.android.messaging.util.PhoneUtils
 import com.android.messaging.util.YouTubeUtil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 private val BubbleRadius = 22.dp
 private val BubbleClusteredRadius = 6.dp
@@ -331,6 +345,13 @@ fun MessageRow(
                     )
                 }
                 MessageContent(message, text, subject, download, selected, actions, textScale)
+                val otpCode =
+                    remember(message.isIncoming, text) {
+                        if (message.isIncoming) OtpDetector.extractOtpCode(text?.text) else null
+                    }
+                if (otpCode != null) {
+                    CopyOtpChip(otpCode)
+                }
                 MessageMetadata(message, status, simName, sim)
             }
         }
@@ -341,6 +362,83 @@ private fun Modifier.limitWidth(fraction: Float) = layout { measurable, constrai
     val limit = (constraints.maxWidth * fraction).roundToInt().coerceAtMost(480.dp.roundToPx())
     val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = limit))
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+@Composable
+private fun CopyOtpChip(otpCode: String) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val motion = MaterialTheme.motionScheme
+    val colors = MaterialTheme.colorScheme
+    var copyTick by remember(otpCode) { mutableIntStateOf(0) }
+    var copied by remember(otpCode) { mutableStateOf(false) }
+
+    LaunchedEffect(copyTick) {
+        if (copyTick == 0) return@LaunchedEffect
+        copied = true
+        delay(1600)
+        copied = false
+    }
+
+    val container by
+        animateColorAsState(
+            if (copied) colors.primaryContainer else colors.secondaryContainer,
+            motion.fastEffectsSpec(),
+            label = "otp chip color",
+        )
+    val content by
+        animateColorAsState(
+            if (copied) colors.onPrimaryContainer else colors.onSecondaryContainer,
+            motion.fastEffectsSpec(),
+            label = "otp chip content",
+        )
+
+    Surface(
+        onClick = {
+            val clipboard = context.getSystemService(ClipboardManager::class.java)
+            if (clipboard != null) {
+                val clip = ClipData.newPlainText("OTP", otpCode)
+                clip.description.extras =
+                    PersistableBundle().apply {
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    }
+                clipboard.setPrimaryClip(clip)
+            }
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            copyTick++
+        },
+        modifier = Modifier.padding(top = 4.dp),
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
+    ) {
+        AnimatedContent(
+            copied,
+            transitionSpec = {
+                (fadeIn(motion.fastEffectsSpec()) +
+                    scaleIn(motion.fastSpatialSpec(), initialScale = 0.85f)) togetherWith
+                    (fadeOut(motion.fastEffectsSpec()) +
+                        scaleOut(motion.fastSpatialSpec(), targetScale = 0.85f))
+            },
+            label = "otp chip state",
+        ) { isCopied ->
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Symbol(
+                    if (isCopied) MessagingSymbol.Check else MessagingSymbol.Copy,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    if (isCopied) stringResource(R.string.otp_copied_label)
+                    else stringResource(R.string.action_copy_otp, otpCode),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -96,7 +96,8 @@ public abstract class MessageNotificationState extends NotificationState {
 
     private static final int REPLY_INTENT_REQUEST_CODE_OFFSET = 0;
     private static final int MARK_AS_READ_INTENT_REQUEST_CODE_OFFSET = 1;
-    private static final int NUM_EXTRA_REQUEST_CODES_NEEDED = 2;
+    private static final int COPY_OTP_INTENT_REQUEST_CODE_OFFSET = 2;
+    private static final int NUM_EXTRA_REQUEST_CODES_NEEDED = 3;
     protected String mTickerSender = null;
     protected CharSequence mTickerText = null;
     protected String mTitle = null;
@@ -246,6 +247,14 @@ public abstract class MessageNotificationState extends NotificationState {
             return messageLineInfo.mMessageId;
         }
 
+        public String getLatestMessageText() {
+            final MessageLineInfo messageLineInfo = getLatestMessageLineInfo();
+            if (messageLineInfo == null || messageLineInfo.mText == null) {
+                return null;
+            }
+            return messageLineInfo.mText.toString();
+        }
+
         public boolean getDoesLatestMessageNeedDownload() {
             final MessageLineInfo messageLineInfo = getLatestMessageLineInfo();
             if (messageLineInfo == null) {
@@ -324,6 +333,10 @@ public abstract class MessageNotificationState extends NotificationState {
 
     public int getMarkAsReadIntentRequestCode() {
         return getBaseExtraRequestCode() + MARK_AS_READ_INTENT_REQUEST_CODE_OFFSET;
+    }
+
+    public int getCopyOtpIntentRequestCode() {
+        return getBaseExtraRequestCode() + COPY_OTP_INTENT_REQUEST_CODE_OFFSET;
     }
 
     @Override

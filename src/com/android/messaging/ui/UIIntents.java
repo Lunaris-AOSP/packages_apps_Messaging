@@ -63,6 +63,11 @@ public abstract class UIIntents {
     public static final String ACTION_MARK_AS_READ =
             "com.android.messaging.mark_as_read";
 
+    public static final String ACTION_COPY_OTP =
+            "com.android.messaging.copy_otp";
+
+    public static final String UI_INTENT_EXTRA_OTP_CODE = "otp_code";
+
     // Sending VCard uri to VCard detail activity
     public static final String UI_INTENT_EXTRA_VCARD_URI = "vcard_uri";
 
@@ -264,6 +269,10 @@ public abstract class UIIntents {
      */
     public abstract PendingIntent getPendingIntentForMarkingConversationAsRead(
             final Context context, final String conversationId, final int requestCode);
+
+    public abstract PendingIntent getPendingIntentForCopyingOtp(
+            final Context context, final String conversationId, final String otpCode,
+            final int requestCode);
 
     /**
      * Get a PendingIntent for opening a conversation inside an Android Notification Bubble.

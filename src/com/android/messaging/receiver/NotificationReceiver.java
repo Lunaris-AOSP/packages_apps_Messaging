@@ -17,9 +17,13 @@
 package com.android.messaging.receiver;
 
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.PersistableBundle;
 import android.text.TextUtils;
 
 import androidx.core.app.RemoteInput;
@@ -34,7 +38,7 @@ import com.android.messaging.util.ConversationIdSet;
 import com.android.messaging.util.LogUtil;
 
 // NotificationReceiver is used to handle notification actions (dismiss, mark as read, inline
-// reply) directly in the background without launching an activity.
+// reply, copy OTP) directly in the background without launching an activity.
 public class NotificationReceiver extends BroadcastReceiver {
     // Logging
     public static final String TAG = LogUtil.BUGLE_TAG;
@@ -58,6 +62,25 @@ public class NotificationReceiver extends BroadcastReceiver {
         } else if (UIIntents.ACTION_MARK_AS_READ.equals(action)) {
             final String conversationId =
                     intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID);
+            if (!TextUtils.isEmpty(conversationId)) {
+                MarkAsReadAction.markAsRead(conversationId);
+                BugleNotifications.resetLastMessageDing(conversationId);
+            }
+        } else if (UIIntents.ACTION_COPY_OTP.equals(action)) {
+            final String otpCode = intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_OTP_CODE);
+            final String conversationId =
+                    intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID);
+            if (!TextUtils.isEmpty(otpCode)) {
+                final ClipboardManager clipboard =
+                        context.getSystemService(ClipboardManager.class);
+                if (clipboard != null) {
+                    final ClipData clip = ClipData.newPlainText("OTP", otpCode);
+                    final PersistableBundle extras = new PersistableBundle();
+                    extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+                    clip.getDescription().setExtras(extras);
+                    clipboard.setPrimaryClip(clip);
+                }
+            }
             if (!TextUtils.isEmpty(conversationId)) {
                 MarkAsReadAction.markAsRead(conversationId);
                 BugleNotifications.resetLastMessageDing(conversationId);

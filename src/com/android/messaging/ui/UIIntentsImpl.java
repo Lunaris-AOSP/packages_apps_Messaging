@@ -328,6 +328,18 @@ public class UIIntentsImpl extends UIIntents {
     }
 
     @Override
+    public PendingIntent getPendingIntentForCopyingOtp(final Context context,
+            final String conversationId, final String otpCode, final int requestCode) {
+        final Intent intent = new Intent(context, NotificationReceiver.class);
+        intent.setAction(ACTION_COPY_OTP);
+        intent.setData(MessagingContentProvider.buildConversationMetadataUri(conversationId));
+        intent.putExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
+        intent.putExtra(UIIntents.UI_INTENT_EXTRA_OTP_CODE, otpCode);
+        return PendingIntent.getBroadcast(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    @Override
     public PendingIntent getPendingIntentForBubbleConversationActivity(final Context context,
             final String conversationId) {
         final Intent intent = new Intent(context, BubbleConversationActivity.class);

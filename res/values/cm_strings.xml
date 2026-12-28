@@ -66,4 +66,7 @@
     <!-- Fast photo send -->
     <string name="fast_photo_send_pref_title">Send photos faster</string>
     <string name="fast_photo_send_pref_summary">Reduce photo resolution and file size for quicker MMS sending</string>
+
+    <string name="action_copy_otp">Copy “<xliff:g id="code">%1$s</xliff:g>”</string>
+    <string name="otp_copied_label">Copied</string>
 </resources>
