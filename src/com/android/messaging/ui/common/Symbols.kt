@@ -46,6 +46,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     PersonAdd(R.drawable.ic_ms_person_add_24),
     Play(R.drawable.ic_ms_play_arrow_24),
     Save(R.drawable.ic_ms_save_24),
+    Search(R.drawable.ic_ms_search_24),
     Send(R.drawable.ic_ms_send_24),
     Settings(R.drawable.ic_ms_settings_24),
     Share(R.drawable.ic_ms_share_24),

@@ -65,6 +65,14 @@ class ConversationListActivity : BaseBugleActivity(), ConversationListActions {
     override fun open(item: ConversationListItemData) =
         UIIntents.get().launchConversationActivity(this, item.conversationId, null)
 
+    override fun openConversation(conversationId: String, messagePosition: Int) {
+        val intent = UIIntents.get().getIntentForConversationActivity(this, conversationId, null)
+        if (messagePosition >= 0) {
+            intent.putExtra(UIIntents.UI_INTENT_EXTRA_MESSAGE_POSITION, messagePosition)
+        }
+        startActivity(intent)
+    }
+
     override fun startConversation() =
         UIIntents.get().launchCreateNewConversationActivity(this, null)
 

@@ -61,9 +61,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -94,6 +97,8 @@ import com.android.messaging.ui.common.rememberAnimatedGroupedShape
 interface ConversationListActions {
     fun open(item: ConversationListItemData)
 
+    fun openConversation(conversationId: String, messagePosition: Int = -1)
+
     fun startConversation()
 
     fun openPreview(item: ConversationListItemData, uri: Uri, isImage: Boolean)
@@ -123,17 +128,45 @@ fun ConversationListScreen(
     actions: ConversationListActions,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchResults by remember { mutableStateOf(SearchResults()) }
+    var searching by remember { mutableStateOf(false) }
     val active = if (tab == 0) inbox else archive
     val selecting = active.selection.isNotEmpty()
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmBlock by remember { mutableStateOf<ConversationListItemData?>(null) }
     val motion = MaterialTheme.motionScheme
+    val scope = rememberCoroutineScope()
     val inboxList = rememberLazyListState()
     val archiveList = rememberLazyListState()
 
-    BackHandler(tab != 0 && !selecting) { tab = 0 }
+    LaunchedEffect(searchOpen, searchQuery) {
+        if (!searchOpen || searchQuery.isBlank()) {
+            searchResults = SearchResults()
+            searching = false
+            return@LaunchedEffect
+        }
+        searching = true
+        delay(150)
+        searchResults = searchMessages(searchQuery)
+        searching = false
+    }
+
+    BackHandler(searchOpen) {
+        searchOpen = false
+        searchQuery = ""
+    }
+    BackHandler(tab != 0 && !selecting && !searchOpen) { tab = 0 }
     BackHandler(selecting) { active.selection.clear() }
-    TrackNewestConversation(inbox, inboxList, visible = tab == 0)
+    TrackNewestConversation(inbox, inboxList, visible = tab == 0 && !searchOpen)
+
+    val topBarMode =
+        when {
+            selecting -> 2
+            searchOpen -> 1
+            else -> 0
+        }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -141,25 +174,42 @@ fun ConversationListScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             AnimatedContent(
-                selecting,
+                topBarMode,
                 transitionSpec = {
                     fadeIn(motion.fastEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
                 },
                 label = "top bar",
-            ) { select ->
-                if (select)
-                    SelectionBar(
-                        active,
-                        actions,
-                        onDelete = { if (actions.canDelete()) confirmDelete = true },
-                        onBlock = { confirmBlock = it },
-                    )
-                else HomeBar(tab, inbox.hasBlocked, actions)
+            ) { mode ->
+                when (mode) {
+                    2 ->
+                        SelectionBar(
+                            active,
+                            actions,
+                            onDelete = { if (actions.canDelete()) confirmDelete = true },
+                            onBlock = { confirmBlock = it },
+                        )
+                    1 ->
+                        SearchTopBar(
+                            query = searchQuery,
+                            onQueryChange = { searchQuery = it },
+                            onClose = {
+                                searchOpen = false
+                                searchQuery = ""
+                            },
+                        )
+                    else ->
+                        HomeBar(
+                            tab,
+                            inbox.hasBlocked,
+                            actions,
+                            onSearch = { searchOpen = true },
+                        )
+                }
             }
         },
         bottomBar = {
             AnimatedVisibility(
-                !selecting,
+                !selecting && !searchOpen,
                 enter =
                     fadeIn(motion.fastEffectsSpec()) +
                         slideInVertically(motion.defaultSpatialSpec()) { it / 2 },
@@ -172,79 +222,107 @@ fun ConversationListScreen(
         },
     ) { padding ->
         val direction = LocalLayoutDirection.current
-        AnimatedContent(
-            tab,
-            Modifier.fillMaxSize()
-                .padding(
-                    start = padding.calculateStartPadding(direction),
-                    top = padding.calculateTopPadding(),
-                    end = padding.calculateEndPadding(direction),
-                )
-                .consumeWindowInsets(padding),
-            transitionSpec = {
-                val side = if (targetState > initialState) 1 else -1
-                val spatial = motion.defaultSpatialSpec<IntOffset>()
-                (fadeIn(motion.fastEffectsSpec()) + slideInHorizontally(spatial) { side * it / 8 }) togetherWith
-                    (fadeOut(motion.fastEffectsSpec()) +
-                        slideOutHorizontally(spatial) { -side * it / 8 })
-            },
-            contentAlignment = Alignment.TopCenter,
-            label = "conversations",
-        ) { page ->
-            val controller = if (page == 0) inbox else archive
-            ConversationList(
-                conversations = controller.conversations,
-                state = if (page == 0) inboxList else archiveList,
-                bottomPadding = padding.calculateBottomPadding(),
-                empty = {
-                    when {
-                        controller.syncing ->
-                            LoadingState(
-                                label = stringResource(R.string.conversation_list_first_sync_text)
-                            )
-                        page == 0 ->
-                            EmptyState(
-                                MessagingSymbol.Chat,
-                                stringResource(R.string.conversation_list_empty_text),
-                            )
-                        else ->
-                            EmptyState(
-                                MessagingSymbol.Archive,
-                                stringResource(R.string.archived_conversation_list_empty_text),
-                            )
-                    }
-                },
-            ) { item, first, last ->
-                val isSelecting = controller.selection.isNotEmpty()
-                val selected = item.conversationId in controller.selection
-                val swipe = page == 0 && !isSelecting
-                val archiveAction =
-                    SwipeAction(MessagingSymbol.Archive, R.string.action_archive, false) {
-                        actions.setArchived(listOf(item), true)
-                        true
-                    }
-                ConversationRow(
-                    item,
-                    shape = rememberAnimatedGroupedShape(first, last, selected),
-                    selected = selected,
-                    selecting = isSelecting,
-                    onClick = {
-                        if (isSelecting) controller.toggleSelection(item) else actions.open(item)
+        if (searchOpen) {
+            Box(
+                Modifier.fillMaxSize()
+                    .padding(
+                        start = padding.calculateStartPadding(direction),
+                        top = padding.calculateTopPadding(),
+                        end = padding.calculateEndPadding(direction),
+                    )
+                    .consumeWindowInsets(padding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                SearchResultsView(
+                    query = searchQuery,
+                    results = searchResults,
+                    searching = searching,
+                    bottomPadding = padding.calculateBottomPadding(),
+                    onOpenConversation = { id -> actions.openConversation(id) },
+                    onOpenMessage = { match ->
+                        scope.launch {
+                            val position =
+                                findMessagePosition(match.conversationId, match.timestamp)
+                            actions.openConversation(match.conversationId, position)
+                        }
                     },
-                    onLongClick = { controller.toggleSelection(item) },
-                    onPreview = { uri, isImage -> actions.openPreview(item, uri, isImage) },
-                    swipeLeft = archiveAction.takeIf { swipe },
-                    swipeRight =
-                        when {
-                            !swipe -> null
-                            actions.swipeRightDeletes ->
-                                SwipeAction(MessagingSymbol.Delete, R.string.action_delete, true) {
-                                    actions.canDelete().also { if (it) actions.delete(listOf(item)) }
-                                }
-                            else -> archiveAction
-                        },
-                    modifier = Modifier.animateItem(),
                 )
+            }
+        } else {
+            AnimatedContent(
+                tab,
+                Modifier.fillMaxSize()
+                    .padding(
+                        start = padding.calculateStartPadding(direction),
+                        top = padding.calculateTopPadding(),
+                        end = padding.calculateEndPadding(direction),
+                    )
+                    .consumeWindowInsets(padding),
+                transitionSpec = {
+                    val side = if (targetState > initialState) 1 else -1
+                    val spatial = motion.defaultSpatialSpec<IntOffset>()
+                    (fadeIn(motion.fastEffectsSpec()) + slideInHorizontally(spatial) { side * it / 8 }) togetherWith
+                        (fadeOut(motion.fastEffectsSpec()) +
+                            slideOutHorizontally(spatial) { -side * it / 8 })
+                },
+                contentAlignment = Alignment.TopCenter,
+                label = "conversations",
+            ) { page ->
+                val controller = if (page == 0) inbox else archive
+                ConversationList(
+                    conversations = controller.conversations,
+                    state = if (page == 0) inboxList else archiveList,
+                    bottomPadding = padding.calculateBottomPadding(),
+                    empty = {
+                        when {
+                            controller.syncing ->
+                                LoadingState(
+                                    label = stringResource(R.string.conversation_list_first_sync_text)
+                                )
+                            page == 0 ->
+                                EmptyState(
+                                    MessagingSymbol.Chat,
+                                    stringResource(R.string.conversation_list_empty_text),
+                                )
+                            else ->
+                                EmptyState(
+                                    MessagingSymbol.Archive,
+                                    stringResource(R.string.archived_conversation_list_empty_text),
+                                )
+                        }
+                    },
+                ) { item, first, last ->
+                    val isSelecting = controller.selection.isNotEmpty()
+                    val selected = item.conversationId in controller.selection
+                    val swipe = page == 0 && !isSelecting
+                    val archiveAction =
+                        SwipeAction(MessagingSymbol.Archive, R.string.action_archive, false) {
+                            actions.setArchived(listOf(item), true)
+                            true
+                        }
+                    ConversationRow(
+                        item,
+                        shape = rememberAnimatedGroupedShape(first, last, selected),
+                        selected = selected,
+                        selecting = isSelecting,
+                        onClick = {
+                            if (isSelecting) controller.toggleSelection(item) else actions.open(item)
+                        },
+                        onLongClick = { controller.toggleSelection(item) },
+                        onPreview = { uri, isImage -> actions.openPreview(item, uri, isImage) },
+                        swipeLeft = archiveAction.takeIf { swipe },
+                        swipeRight =
+                            when {
+                                !swipe -> null
+                                actions.swipeRightDeletes ->
+                                    SwipeAction(MessagingSymbol.Delete, R.string.action_delete, true) {
+                                        actions.canDelete().also { if (it) actions.delete(listOf(item)) }
+                                    }
+                                else -> archiveAction
+                            },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
             }
         }
     }
@@ -308,7 +386,12 @@ private fun TrackNewestConversation(
 }
 
 @Composable
-private fun HomeBar(tab: Int, hasBlocked: Boolean, actions: ConversationListActions) {
+private fun HomeBar(
+    tab: Int,
+    hasBlocked: Boolean,
+    actions: ConversationListActions,
+    onSearch: () -> Unit,
+) {
     val motion = MaterialTheme.motionScheme
     BarFrame(Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)) {
         Column(Modifier.weight(1f)) {
@@ -332,6 +415,12 @@ private fun HomeBar(tab: Int, hasBlocked: Boolean, actions: ConversationListActi
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+        }
+        IconButton(onSearch, shapes = IconButtonDefaults.shapes()) {
+            Symbol(
+                MessagingSymbol.Search,
+                stringResource(R.string.search_messages_content_description),
+            )
         }
         if (hasBlocked) {
             IconButton(actions::openBlocked, shapes = IconButtonDefaults.shapes()) {

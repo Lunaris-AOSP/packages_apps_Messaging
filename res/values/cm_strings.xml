@@ -31,4 +31,13 @@
     <string name="more_options">More options</string>
 
     <string name="scroll_to_newest_message">Scroll to newest message</string>
+
+    <!-- Message search -->
+    <string name="search_messages_hint">Search messages</string>
+    <string name="search_messages_content_description">Search messages</string>
+    <string name="search_conversations_section">Conversations</string>
+    <string name="search_messages_section">Messages</string>
+    <string name="search_empty_prompt">Search contacts, phone numbers, or messages</string>
+    <string name="search_no_results">No results for “<xliff:g id="query">%1$s</xliff:g>”</string>
+    <string name="search_clear_content_description">Clear search</string>
 </resources>
