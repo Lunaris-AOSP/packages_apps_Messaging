@@ -208,33 +208,35 @@ fun ExpressiveScreen(
         snackbarHost = { snackbar?.let { SnackbarHost(it) } },
         floatingActionButton = floatingActionButton,
         topBar = {
-            Column(
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                            )
                         )
-                    )
-                    .padding(horizontal = 20.dp)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = 20.dp)
                 ) {
-                    BackButton(onBack)
-                    Box(Modifier.weight(1f))
-                    actions()
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BackButton(onBack)
+                        Box(Modifier.weight(1f))
+                        actions()
+                    }
+                    Text(
+                        title,
+                        Modifier.padding(start = 4.dp, top = 12.dp, bottom = 16.dp).semantics {
+                            heading()
+                        },
+                        style = MaterialTheme.typography.headlineLargeEmphasized,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text(
-                    title,
-                    Modifier.padding(start = 4.dp, top = 12.dp, bottom = 16.dp).semantics {
-                        heading()
-                    },
-                    style = MaterialTheme.typography.headlineLargeEmphasized,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
             }
         },
         content = content,

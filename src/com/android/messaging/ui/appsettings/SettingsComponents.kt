@@ -7,6 +7,8 @@ package com.android.messaging.ui.appsettings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,12 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.android.messaging.ui.common.ExpressiveScreen
 import com.android.messaging.ui.common.MaxContentWidth
 import com.android.messaging.ui.common.MessagingSymbol
 import com.android.messaging.ui.common.SwitchRow
-import com.android.messaging.ui.common.plusSides
 import com.android.messaging.util.BuglePrefs
 
 @Composable
@@ -37,12 +39,25 @@ fun SettingsScreen(
     content: @Composable () -> Unit,
 ) {
     ExpressiveScreen(title, onBack, snackbar = snackbar) { padding ->
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val direction = LocalLayoutDirection.current
+        Box(
+            Modifier.fillMaxSize()
+                .padding(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction),
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             Column(
                 Modifier.widthIn(max = MaxContentWidth)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(padding.plusSides(16.dp))
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = padding.calculateBottomPadding() + 24.dp,
+                    )
             ) {
                 content()
             }
