@@ -76,4 +76,8 @@
     <string name="marked_read_toast_message"><xliff:g id="count">%1$d</xliff:g> marked as read</string>
     <string name="marked_unread_toast_message"><xliff:g id="count">%1$d</xliff:g> marked as unread</string>
     <string name="marked_all_read_toast_message">All messages marked as read</string>
+
+    <string name="unknown_sender_banner_title">Save <xliff:g id="sender">%1$s</xliff:g>?</string>
+    <string name="unknown_sender_banner_body">This sender isn\u2019t in your contacts</string>
+    <string name="unknown_sender_banner_dismiss">Dismiss</string>
 </resources>

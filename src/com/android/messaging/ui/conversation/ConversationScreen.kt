@@ -10,10 +10,12 @@ package com.android.messaging.ui.conversation
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -35,6 +37,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +46,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -51,6 +56,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -99,6 +105,8 @@ import com.android.messaging.ui.common.MaxContentWidth
 import com.android.messaging.ui.common.MenuAction
 import com.android.messaging.ui.common.MessagingSymbol
 import com.android.messaging.ui.common.Symbol
+import com.android.messaging.ui.common.SymbolBadge
+import com.android.messaging.ui.conversationlist.BlockDialog
 import com.android.messaging.util.BuglePrefs
 import com.android.messaging.util.BuglePrefsKeys
 import com.android.messaging.util.PhoneUtils
@@ -163,14 +171,49 @@ fun ConversationScreen(
             }
         },
     ) { padding ->
-        Box(
+        val other = info.other
+        val hasMessages = (controller.messages?.size ?: 0) > 0
+        val showUnknownBanner =
+            !controller.bannerDismissed &&
+                hasMessages &&
+                info.participantsLoaded &&
+                other != null &&
+                other.lookupKey.isNullOrEmpty() &&
+                !other.isUnknownSender &&
+                !other.isBlocked &&
+                !other.normalizedDestination.isNullOrEmpty()
+        var lastSenderLabel by remember { mutableStateOf("") }
+        val currentLabel =
+            other?.displayDestination?.takeIf { it.isNotEmpty() }
+                ?: other?.normalizedDestination.orEmpty()
+        if (currentLabel.isNotEmpty()) lastSenderLabel = currentLabel
+        Column(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
-            contentAlignment = Alignment.BottomCenter,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (controller.messages == null || !info.participantsLoaded) {
-                LoadingState(Modifier.align(Alignment.Center))
-            } else {
-                MessageList(controller, info, list)
+            AnimatedVisibility(
+                showUnknownBanner,
+                enter =
+                    fadeIn(motion.fastEffectsSpec()) + expandVertically(motion.fastSpatialSpec()),
+                exit =
+                    fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
+            ) {
+                UnknownSenderBanner(
+                    senderLabel = lastSenderLabel,
+                    onAddContact = controller::addContact,
+                    onBlock = controller::confirmBlockSender,
+                    onDismiss = controller::dismissUnknownSenderBanner,
+                )
+            }
+            Box(
+                Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                if (controller.messages == null || !info.participantsLoaded) {
+                    LoadingState(Modifier.align(Alignment.Center))
+                } else {
+                    MessageList(controller, info, list)
+                }
             }
         }
     }
@@ -596,6 +639,12 @@ private fun ConversationDialogs(controller: ConversationController) {
                 onConfirm = controller::deleteSelected,
                 onDismiss = dismiss,
             )
+        ConversationDialog.BlockSender ->
+            BlockDialog(
+                controller.info.other?.normalizedDestination.orEmpty(),
+                onConfirm = controller::blockSender,
+                onDismiss = dismiss,
+            )
         ConversationDialog.MessageDetails -> DetailsDialog(controller, dismiss)
         ConversationDialog.SelfPhoneNumber -> PhoneNumberDialog(controller, dismiss)
         ConversationDialog.AttachmentLimit ->
@@ -621,6 +670,99 @@ private fun ConversationDialogs(controller: ConversationController) {
                 onConfirm = controller::chooseAttachments,
                 dismiss,
             )
+    }
+}
+
+@Composable
+private fun UnknownSenderBanner(
+    senderLabel: String,
+    onAddContact: () -> Unit,
+    onBlock: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        Modifier.widthIn(max = MaxContentWidth)
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SymbolBadge(MessagingSymbol.PersonAdd)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.unknown_sender_banner_title, senderLabel),
+                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(R.string.unknown_sender_banner_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        onDismiss()
+                    },
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Symbol(
+                        MessagingSymbol.Close,
+                        stringResource(R.string.unknown_sender_banner_dismiss),
+                        Modifier.size(20.dp),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(end = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = onAddContact,
+                    modifier = Modifier.weight(1f),
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Symbol(MessagingSymbol.PersonAdd, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.action_add_contact),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FilledTonalButton(
+                    onClick = onBlock,
+                    modifier = Modifier.weight(1f),
+                    shapes = ButtonDefaults.shapes(),
+                    colors =
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.errorContainer,
+                            contentColor = colors.onErrorContainer,
+                        ),
+                ) {
+                    Symbol(MessagingSymbol.Block, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.action_block),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 

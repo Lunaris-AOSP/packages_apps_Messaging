@@ -72,4 +72,7 @@ public final class BuglePrefsKeys {
     public static final String MESSAGE_TEXT_SCALE_PERCENT = "message_text_scale_percent";
     public static final int MESSAGE_TEXT_SCALE_PERCENT_DEFAULT = 100;
 
+    public static final String DISMISSED_UNKNOWN_SENDER_BANNERS =
+            "dismissed_unknown_sender_banners";
+
 }

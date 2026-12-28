@@ -28,6 +28,7 @@ import com.android.messaging.R
 import com.android.messaging.datamodel.DataModel
 import com.android.messaging.datamodel.MessagingContentProvider
 import com.android.messaging.datamodel.ParticipantRefresh
+import com.android.messaging.datamodel.action.UpdateDestinationBlockedAction
 import com.android.messaging.datamodel.binding.BindingBase
 import com.android.messaging.datamodel.data.ConversationData
 import com.android.messaging.datamodel.data.ConversationData.ConversationDataListener
@@ -49,6 +50,8 @@ import com.android.messaging.ui.common.ExpressiveDialogs
 import com.android.messaging.ui.common.LoaderScope
 import com.android.messaging.util.AvatarUriUtil
 import com.android.messaging.util.BuglePrefs
+import com.android.messaging.util.BuglePrefsKeys
+import com.android.messaging.util.ConversationIdSet
 import com.android.messaging.util.LogUtil
 import com.android.messaging.util.MediaUtil
 import com.android.messaging.util.PhoneUtils
@@ -85,6 +88,7 @@ class DraftInfo(
 enum class ConversationDialog {
     DeleteConversation,
     DeleteMessage,
+    BlockSender,
     MessageDetails,
     SelfPhoneNumber,
     AttachmentLimit,
@@ -133,6 +137,15 @@ class ConversationController(
         private set
 
     var dialog by mutableStateOf<ConversationDialog?>(null)
+
+    var bannerDismissed by
+        mutableStateOf(
+            BuglePrefs.getApplicationPrefs()
+                .getString(BuglePrefsKeys.DISMISSED_UNKNOWN_SENDER_BANNERS, "")
+                .takeIf { it.isNotEmpty() }
+                ?.let { ConversationIdSet.createSet(it).contains(conversationId) } == true
+        )
+        private set
 
     val scrollRequests = Channel<ScrollRequest>(Channel.UNLIMITED)
 
@@ -617,6 +630,40 @@ class ConversationController(
             AvatarUriUtil.createAvatarUri(other),
             other.normalizedDestination,
         )
+    }
+
+    fun dismissUnknownSenderBanner() {
+        bannerDismissed = true
+        val prefs = BuglePrefs.getApplicationPrefs()
+        val stored = prefs.getString(BuglePrefsKeys.DISMISSED_UNKNOWN_SENDER_BANNERS, "")
+        val dismissed =
+            if (stored.isNullOrEmpty()) ConversationIdSet()
+            else ConversationIdSet.createSet(stored)
+        dismissed.add(conversationId)
+        prefs.putString(
+            BuglePrefsKeys.DISMISSED_UNKNOWN_SENDER_BANNERS,
+            dismissed.getDelimitedString(),
+        )
+    }
+
+    fun confirmBlockSender() {
+        if (info.other?.normalizedDestination != null) {
+            dialog = ConversationDialog.BlockSender
+        }
+    }
+
+    fun blockSender() {
+        val destination = info.other?.normalizedDestination ?: return
+        UpdateDestinationBlockedAction.updateDestinationBlocked(
+            destination,
+            true,
+            conversationId,
+        ) { _, success, _, _ ->
+            if (success) {
+                UiUtils.showToast(R.string.blocked_toast_message)
+                onClose()
+            }
+        }
     }
 
     fun setArchived(archived: Boolean) {
