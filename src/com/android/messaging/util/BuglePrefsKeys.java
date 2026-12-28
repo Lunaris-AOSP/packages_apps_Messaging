@@ -66,4 +66,10 @@ public final class BuglePrefsKeys {
     public static final String LAST_OTP_CLEANUP_TIME = "last_otp_cleanup_time_millis";
     public static final long LAST_OTP_CLEANUP_TIME_DEFAULT = 0L;
 
+    /**
+     * Persisted message text zoom percentage (85-200) controlled by pinch-to-zoom.
+     */
+    public static final String MESSAGE_TEXT_SCALE_PERCENT = "message_text_scale_percent";
+    public static final int MESSAGE_TEXT_SCALE_PERCENT_DEFAULT = 100;
+
 }

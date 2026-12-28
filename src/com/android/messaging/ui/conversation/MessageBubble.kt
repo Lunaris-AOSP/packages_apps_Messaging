@@ -238,6 +238,7 @@ fun MessageRow(
     selected: Boolean,
     actions: MessageActions,
     modifier: Modifier = Modifier,
+    textScale: Float = 1f,
 ) {
     val context = LocalContext.current
     val incoming = message.isIncoming
@@ -311,7 +312,7 @@ fun MessageRow(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                MessageContent(message, text, subject, download, selected, actions)
+                MessageContent(message, text, subject, download, selected, actions, textScale)
                 MessageMetadata(message, status, simName, sim)
             }
         }
@@ -364,6 +365,7 @@ private fun MessageContent(
     download: Pair<Int, Int>?,
     selected: Boolean,
     actions: MessageActions,
+    textScale: Float,
 ) {
     val colors = MaterialTheme.colorScheme
     val container by
@@ -482,13 +484,21 @@ private fun MessageContent(
                     )
                 }
                 if (subject != null) {
+                    val subjectStyle = MaterialTheme.typography.titleSmallEmphasized
                     Text(
                         stringResource(R.string.conversation_message_view_subject_text) + subject,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        style =
+                            if (textScale == 1f) subjectStyle
+                            else
+                                subjectStyle.copy(
+                                    fontSize = subjectStyle.fontSize * textScale,
+                                    lineHeight = subjectStyle.lineHeight * textScale,
+                                ),
                     )
                 }
                 if (text != null) {
-                    if (selected) SelectionContainer { MessageText(text) } else MessageText(text)
+                    if (selected) SelectionContainer { MessageText(text, textScale) }
+                    else MessageText(text, textScale)
                 }
             }
         }
@@ -496,9 +506,17 @@ private fun MessageContent(
 }
 
 @Composable
-private fun MessageText(text: LinkedText) {
+private fun MessageText(text: LinkedText, textScale: Float) {
     val context = LocalContext.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val baseStyle = MaterialTheme.typography.bodyLarge
+    val textStyle =
+        if (textScale == 1f) baseStyle
+        else
+            baseStyle.copy(
+                fontSize = baseStyle.fontSize * textScale,
+                lineHeight = baseStyle.lineHeight * textScale,
+            )
     val styled =
         remember(text) {
             if (text.links.isEmpty()) AnnotatedString(text.text)
@@ -545,7 +563,7 @@ private fun MessageText(text: LinkedText) {
                         }
                     }
                 },
-        style = MaterialTheme.typography.bodyLarge,
+        style = textStyle,
         onTextLayout = { layout = it },
     )
 }

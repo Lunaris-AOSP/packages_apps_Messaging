@@ -124,6 +124,18 @@ class ApplicationSettingsActivity : BaseBugleActivity() {
         BooleanPreference(
             rememberBooleanPreference(
                 prefs,
+                stringResource(R.string.pinch_zoom_pref_key),
+                booleanResource(R.bool.pinch_zoom_pref_default),
+            ),
+            stringResource(R.string.pinch_zoom_pref_title),
+            MessagingSymbol.TextSize,
+            first = false,
+            last = false,
+            summary = stringResource(R.string.pinch_zoom_pref_summary),
+        )
+        BooleanPreference(
+            rememberBooleanPreference(
+                prefs,
                 stringResource(R.string.swipe_right_deletes_conversation_key),
                 booleanResource(R.bool.swipe_right_deletes_conversation_default),
             ),

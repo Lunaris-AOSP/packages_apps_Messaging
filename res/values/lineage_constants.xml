@@ -24,4 +24,7 @@
 
     <string name="auto_delete_otps_key" translatable="false">auto_delete_otps</string>
     <bool name="auto_delete_otps_default" translatable="false">false</bool>
+
+    <string name="pinch_zoom_pref_key" translatable="false">pinch_zoom_message_text</string>
+    <bool name="pinch_zoom_pref_default" translatable="false">true</bool>
 </resources>

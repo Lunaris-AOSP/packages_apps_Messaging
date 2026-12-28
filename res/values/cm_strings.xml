@@ -50,4 +50,9 @@
     <!-- Auto-delete OTPs -->
     <string name="auto_delete_otps_pref_title">Auto-delete OTPs after 24 hrs</string>
     <string name="auto_delete_otps_pref_summary">Automatically delete one-time verification codes older than 24 hours</string>
+
+    <!-- Pinch-to-zoom conversation text -->
+    <string name="pinch_zoom_pref_title">Pinch to zoom conversation text</string>
+    <string name="pinch_zoom_pref_summary">Pinch with two fingers in a conversation to resize message text</string>
+    <string name="message_text_zoom_indicator"><xliff:g id="percent">%1$d</xliff:g>%%</string>
 </resources>

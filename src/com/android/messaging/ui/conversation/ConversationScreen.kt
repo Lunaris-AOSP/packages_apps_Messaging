@@ -15,6 +15,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +41,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -62,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,6 +75,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -89,12 +99,19 @@ import com.android.messaging.ui.common.MaxContentWidth
 import com.android.messaging.ui.common.MenuAction
 import com.android.messaging.ui.common.MessagingSymbol
 import com.android.messaging.ui.common.Symbol
+import com.android.messaging.util.BuglePrefs
+import com.android.messaging.util.BuglePrefsKeys
 import com.android.messaging.util.PhoneUtils
 import java.util.Calendar
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val MAX_ANIMATED_ROWS = 15
+private const val MIN_TEXT_SCALE = 0.85f
+private const val MAX_TEXT_SCALE = 2.0f
 
 @Composable
 fun ConversationScreen(
@@ -178,6 +195,30 @@ private fun MessageList(
     val messages = controller.messages ?: return
     val selected = controller.selected
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val prefs = remember { BuglePrefs.getApplicationPrefs() }
+    val pinchZoomKey = remember(context) { context.getString(R.string.pinch_zoom_pref_key) }
+    val pinchZoomDefault =
+        remember(context) { context.resources.getBoolean(R.bool.pinch_zoom_pref_default) }
+    var textScale by remember {
+        mutableFloatStateOf(
+            (prefs.getInt(
+                    BuglePrefsKeys.MESSAGE_TEXT_SCALE_PERCENT,
+                    BuglePrefsKeys.MESSAGE_TEXT_SCALE_PERCENT_DEFAULT,
+                ) / 100f)
+                .coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
+        )
+    }
+    var showZoomIndicator by remember { mutableStateOf(false) }
+    var zoomGeneration by remember { mutableStateOf(0) }
+    LaunchedEffect(zoomGeneration) {
+        if (zoomGeneration == 0) return@LaunchedEffect
+        showZoomIndicator = true
+        delay(1200)
+        showZoomIndicator = false
+    }
+
     var unseen by remember { mutableStateOf(false) }
     val atBottom by
         remember(list) {
@@ -201,7 +242,46 @@ private fun MessageList(
         }
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    val pinchModifier =
+        Modifier.pointerInput(prefs, pinchZoomKey, pinchZoomDefault) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                if (!prefs.getBoolean(pinchZoomKey, pinchZoomDefault)) return@awaitEachGesture
+                var zoomed = false
+                var snappedDefault = false
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val pressedCount = event.changes.count { it.pressed }
+                    if (pressedCount >= 2) {
+                        val zoom = event.calculateZoom()
+                        if (abs(zoom - 1f) > 0.005f) {
+                            val next = (textScale * zoom).coerceIn(MIN_TEXT_SCALE, MAX_TEXT_SCALE)
+                            val nearDefault = abs(next - 1f) < 0.02f
+                            if (nearDefault && !snappedDefault) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                snappedDefault = true
+                            } else if (!nearDefault) {
+                                snappedDefault = false
+                            }
+                            textScale = next
+                            zoomGeneration++
+                            zoomed = true
+                            event.changes.forEach { it.consume() }
+                        }
+                    }
+                } while (event.changes.any { it.pressed })
+                if (zoomed) {
+                    val snapped = if (abs(textScale - 1f) < 0.03f) 1f else textScale
+                    textScale = snapped
+                    prefs.putInt(
+                        BuglePrefsKeys.MESSAGE_TEXT_SCALE_PERCENT,
+                        (snapped * 100f).roundToInt(),
+                    )
+                }
+            }
+        }
+
+    Box(Modifier.fillMaxSize().then(pinchModifier), contentAlignment = Alignment.BottomCenter) {
         LazyColumn(
             Modifier.widthIn(max = MaxContentWidth).fillMaxSize(),
             state = list,
@@ -238,8 +318,35 @@ private fun MessageList(
                                 onOpen = { controller.openAttachment(message, it) },
                             )
                         },
+                        textScale = textScale,
                     )
                 }
+            }
+        }
+        AnimatedVisibility(
+            showZoomIndicator,
+            Modifier.padding(top = 12.dp).align(Alignment.TopCenter),
+            enter =
+                fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()),
+            exit =
+                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                    scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shadowElevation = 2.dp,
+            ) {
+                Text(
+                    stringResource(
+                        R.string.message_text_zoom_indicator,
+                        (textScale * 100f).roundToInt(),
+                    ),
+                    Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
             }
         }
         AnimatedVisibility(
