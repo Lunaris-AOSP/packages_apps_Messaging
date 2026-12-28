@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringResource
 import com.android.messaging.R
+import com.android.messaging.datamodel.action.AutoDeleteOtpAction
 import com.android.messaging.ui.BaseBugleActivity
 import com.android.messaging.ui.LicenseActivity
 import com.android.messaging.ui.UIIntents
@@ -101,6 +102,24 @@ class ApplicationSettingsActivity : BaseBugleActivity() {
             MessagingSymbol.Sound,
             first = false,
             last = false,
+        )
+        val autoDeleteOtps =
+            rememberBooleanPreference(
+                prefs,
+                stringResource(R.string.auto_delete_otps_key),
+                booleanResource(R.bool.auto_delete_otps_default),
+            )
+        BooleanPreference(
+            autoDeleteOtps.first to
+                { enabled ->
+                    autoDeleteOtps.second(enabled)
+                    if (enabled) AutoDeleteOtpAction.cleanupNow()
+                },
+            stringResource(R.string.auto_delete_otps_pref_title),
+            MessagingSymbol.Timer,
+            first = false,
+            last = false,
+            summary = stringResource(R.string.auto_delete_otps_pref_summary),
         )
         BooleanPreference(
             rememberBooleanPreference(

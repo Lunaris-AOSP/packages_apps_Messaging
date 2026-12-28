@@ -46,4 +46,8 @@
     <string name="notification_self_name">You</string>
     <string name="bubble_settings_pref_title">Bubbles</string>
     <string name="bubble_settings_pref_summary">Choose which conversations can appear as floating bubbles</string>
+
+    <!-- Auto-delete OTPs -->
+    <string name="auto_delete_otps_pref_title">Auto-delete OTPs after 24 hrs</string>
+    <string name="auto_delete_otps_pref_summary">Automatically delete one-time verification codes older than 24 hours</string>
 </resources>

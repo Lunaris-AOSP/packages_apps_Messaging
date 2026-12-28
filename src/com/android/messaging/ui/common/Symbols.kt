@@ -54,6 +54,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     Sim(R.drawable.ic_ms_sim_card_24),
     Sound(R.drawable.ic_ms_volume_up_24),
     Subject(R.drawable.ic_ms_subject_24),
+    Timer(R.drawable.ic_ms_timer_24),
     Unarchive(R.drawable.ic_ms_unarchive_24),
     Video(R.drawable.ic_ms_videocam_24),
     Work(R.drawable.ic_ms_work_24),

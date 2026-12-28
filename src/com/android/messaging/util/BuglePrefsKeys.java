@@ -60,4 +60,10 @@ public final class BuglePrefsKeys {
     public static final String PROCESS_PENDING_MESSAGES_RETRY_COUNT
             = BuglePrefs.SHARED_PREFERENCES_PER_SUBSCRIPTION_PREFIX + "process_pending_retry";
 
+    /**
+     * Last time that we ran an automatic OTP cleanup pass (in millis)
+     */
+    public static final String LAST_OTP_CLEANUP_TIME = "last_otp_cleanup_time_millis";
+    public static final long LAST_OTP_CLEANUP_TIME_DEFAULT = 0L;
+
 }

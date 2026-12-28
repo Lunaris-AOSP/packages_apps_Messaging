@@ -22,6 +22,7 @@ import android.content.Intent;
 
 import com.android.messaging.BugleApplication;
 import com.android.messaging.Factory;
+import com.android.messaging.datamodel.action.AutoDeleteOtpAction;
 import com.android.messaging.datamodel.action.UpdateMessageNotificationAction;
 import com.android.messaging.util.BuglePrefsKeys;
 import com.android.messaging.util.LogUtil;
@@ -38,6 +39,7 @@ public class BootAndPackageReplacedReceiver extends BroadcastReceiver {
             Factory.get().getApplicationPrefs().putLong(
                     BuglePrefsKeys.LATEST_NOTIFICATION_MESSAGE_TIMESTAMP, Long.MIN_VALUE);
             UpdateMessageNotificationAction.updateMessageNotification();
+            AutoDeleteOtpAction.cleanupIfDue();
 
             BugleApplication.updateAppConfig(context);
         } else {
