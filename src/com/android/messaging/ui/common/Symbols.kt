@@ -20,6 +20,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     Back(R.drawable.ic_ms_arrow_back_24),
     Bell(R.drawable.ic_ms_notifications_24),
     Block(R.drawable.ic_ms_block_24),
+    Bubbles(R.drawable.ic_ms_bubbles_24),
     Call(R.drawable.ic_ms_call_24),
     Camera(R.drawable.ic_ms_photo_camera_24),
     Chat(R.drawable.ic_ms_chat_24),

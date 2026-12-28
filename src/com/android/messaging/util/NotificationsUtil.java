@@ -44,6 +44,7 @@ public final class NotificationsUtil {
 
         NotificationChannel newChannel = new NotificationChannel(id, title, priority);
         newChannel.enableLights(true);
+        newChannel.setAllowBubbles(true);
         if (groupId != null) {
             newChannel.setGroup(groupId);
         }

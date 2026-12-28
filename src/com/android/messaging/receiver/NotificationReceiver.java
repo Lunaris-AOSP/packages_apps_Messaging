@@ -19,16 +19,22 @@ package com.android.messaging.receiver;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
+import android.text.TextUtils;
+
+import androidx.core.app.RemoteInput;
 
 import com.android.messaging.datamodel.BugleNotifications;
+import com.android.messaging.datamodel.action.InsertNewMessageAction;
+import com.android.messaging.datamodel.action.MarkAsReadAction;
 import com.android.messaging.datamodel.action.MarkAsSeenAction;
+import com.android.messaging.datamodel.data.MessageData;
 import com.android.messaging.ui.UIIntents;
 import com.android.messaging.util.ConversationIdSet;
 import com.android.messaging.util.LogUtil;
 
-// NotificationReceiver is used to handle delete intents from notifications. When a user
-// clears all notifications or swipes a bugle notification away, the intent we pass in as
-// the delete intent will get handled here.
+// NotificationReceiver is used to handle notification actions (dismiss, mark as read, inline
+// reply) directly in the background without launching an activity.
 public class NotificationReceiver extends BroadcastReceiver {
     // Logging
     public static final String TAG = LogUtil.BUGLE_TAG;
@@ -36,11 +42,10 @@ public class NotificationReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(final Context context, final Intent intent) {
         LogUtil.v(TAG, "NotificationReceiver.onReceive: intent " + intent);
-        if (intent.getAction().equals(UIIntents.ACTION_RESET_NOTIFICATIONS)) {
+        final String action = intent.getAction();
+        if (UIIntents.ACTION_RESET_NOTIFICATIONS.equals(action)) {
             final String conversationIdSetString =
                     intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID_SET);
-            final int notificationTargets = intent.getIntExtra(
-                    UIIntents.UI_INTENT_EXTRA_NOTIFICATIONS_UPDATE, BugleNotifications.UPDATE_ALL);
             if (conversationIdSetString == null) {
                 BugleNotifications.markAllMessagesAsSeen();
             } else {
@@ -49,6 +54,32 @@ public class NotificationReceiver extends BroadcastReceiver {
                     MarkAsSeenAction.markAsSeen(conversationId);
                     BugleNotifications.resetLastMessageDing(conversationId);
                 }
+            }
+        } else if (UIIntents.ACTION_MARK_AS_READ.equals(action)) {
+            final String conversationId =
+                    intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID);
+            if (!TextUtils.isEmpty(conversationId)) {
+                MarkAsReadAction.markAsRead(conversationId);
+                BugleNotifications.resetLastMessageDing(conversationId);
+            }
+        } else if (UIIntents.ACTION_INLINE_REPLY.equals(action)) {
+            final String conversationId =
+                    intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID);
+            final String selfId = intent.getStringExtra(UIIntents.UI_INTENT_EXTRA_SELF_ID);
+            final boolean requiresMms =
+                    intent.getBooleanExtra(UIIntents.UI_INTENT_EXTRA_REQUIRES_MMS, false);
+            final Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
+            final CharSequence replyChars =
+                    remoteInput != null ? remoteInput.getCharSequence(Intent.EXTRA_TEXT) : null;
+            final String replyText = replyChars != null ? replyChars.toString().trim() : null;
+            if (!TextUtils.isEmpty(conversationId) && !TextUtils.isEmpty(replyText)) {
+                final MessageData messageData = requiresMms
+                        ? MessageData.createDraftMmsMessage(
+                                conversationId, selfId, replyText, null)
+                        : MessageData.createDraftSmsMessage(conversationId, selfId, replyText);
+                InsertNewMessageAction.insertNewMessage(messageData);
+                MarkAsReadAction.markAsRead(conversationId);
+                BugleNotifications.resetLastMessageDing(conversationId);
             }
         }
     }

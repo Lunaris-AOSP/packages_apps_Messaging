@@ -47,6 +47,9 @@ import androidx.core.app.NotificationCompat.WearableExtender;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.app.Person;
 import androidx.core.app.RemoteInput;
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.drawable.IconCompat;
 
 import com.android.messaging.Factory;
 import com.android.messaging.R;
@@ -718,16 +721,9 @@ public class BugleNotifications {
         setWearableGroupOptions(notifBuilder, notificationState);
 
         if (notificationState instanceof MultiMessageNotificationState) {
-            if (attachmentBitmap != null) {
-                // When we've got a picture attachment, we do some switcheroo trickery. When
-                // the notification is expanded, we show the picture as a bigPicture. The small
-                // icon shows the sender's avatar. When that same notification is collapsed, the
-                // picture is shown in the location where the avatar is normally shown. The lines
-                // below make all that happen.
-
-                // Here we're taking the picture attachment and making a small, scaled, center
-                // cropped version of the picture we can stuff into the place where the avatar
-                // goes when the notification is collapsed.
+            if (attachmentBitmap != null
+                    && notificationState.mNotificationStyle
+                            instanceof NotificationCompat.BigPictureStyle) {
                 final Bitmap smallBitmap = ImageUtils.scaleCenterCrop(attachmentBitmap, sIconWidth,
                         sIconHeight);
                 ((NotificationCompat.BigPictureStyle) notificationState.mNotificationStyle)
@@ -736,8 +732,12 @@ public class BugleNotifications {
                 notificationState.mNotificationBuilder.setLargeIcon(smallBitmap);
             }
 
+            configureConversationShortcutAndBubble(
+                    context, notifBuilder, (MultiMessageNotificationState) notificationState,
+                    avatarBitmap);
             addDownloadMmsAction(notifBuilder, wearableExtender, notificationState);
             addWearableVoiceReplyAction(notifBuilder, wearableExtender, notificationState);
+            addMarkAsReadAction(notifBuilder, notificationState);
         }
 
         // Apply the wearable options and build & post the notification
@@ -790,7 +790,9 @@ public class BugleNotifications {
 
         final NotificationCompat.Action.Builder actionBuilder =
                 new NotificationCompat.Action.Builder(R.drawable.ic_wear_reply,
-                        context.getString(replyLabelRes), replyPendingIntent);
+                        context.getString(replyLabelRes), replyPendingIntent)
+                        .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                        .setShowsUserInterface(false);
         final RemoteInput.Builder remoteInputBuilder = new RemoteInput.Builder(Intent.EXTRA_TEXT);
         remoteInputBuilder.setLabel(context.getString(R.string.notification_reply_prompt));
         actionBuilder.addRemoteInput(remoteInputBuilder.build());
@@ -799,12 +801,92 @@ public class BugleNotifications {
         // Support the action on a wearable device
         final NotificationCompat.Action.Builder wearActionBuilder =
                 new NotificationCompat.Action.Builder(R.drawable.ic_wear_reply,
-                        context.getString(replyLabelRes), replyPendingIntent);
+                        context.getString(replyLabelRes), replyPendingIntent)
+                        .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+                        .setShowsUserInterface(false);
         final String[] choices = context.getResources().getStringArray(
                 R.array.notification_reply_choices);
         remoteInputBuilder.setChoices(choices);
         wearActionBuilder.addRemoteInput(remoteInputBuilder.build());
         wearableExtender.addAction(wearActionBuilder.build());
+    }
+
+    private static void addMarkAsReadAction(final NotificationCompat.Builder notifBuilder,
+            final NotificationState notificationState) {
+        if (!(notificationState instanceof MultiMessageNotificationState)) {
+            return;
+        }
+        final MultiMessageNotificationState multiMessageNotificationState =
+                (MultiMessageNotificationState) notificationState;
+        final Context context = Factory.get().getApplicationContext();
+        final String conversationId = notificationState.mConversationIds.first();
+        final int requestCode = multiMessageNotificationState.getMarkAsReadIntentRequestCode();
+        final PendingIntent markAsReadIntent = UIIntents.get()
+                .getPendingIntentForMarkingConversationAsRead(context, conversationId, requestCode);
+        final NotificationCompat.Action action = new NotificationCompat.Action.Builder(
+                R.drawable.ic_ms_done_all_24,
+                context.getString(R.string.notification_mark_as_read),
+                markAsReadIntent)
+                .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+                .setShowsUserInterface(false)
+                .build();
+        notifBuilder.addAction(action);
+    }
+
+    private static void configureConversationShortcutAndBubble(final Context context,
+            final NotificationCompat.Builder notifBuilder,
+            final MultiMessageNotificationState state,
+            final Bitmap avatarBitmap) {
+        final String conversationId = state.mConversationIds.first();
+        if (TextUtils.isEmpty(conversationId)) {
+            return;
+        }
+        final ConversationLineInfo convInfo = state.mConvList.mConvInfos.get(0);
+        final String shortcutId = "conversation_" + conversationId;
+        final String label = !TextUtils.isEmpty(state.mTitle)
+                ? state.mTitle
+                : context.getString(R.string.app_name);
+
+        final IconCompat icon = avatarBitmap != null
+                ? IconCompat.createWithBitmap(avatarBitmap)
+                : IconCompat.createWithResource(context, R.drawable.ic_person_light);
+
+        final Person.Builder personBuilder = new Person.Builder()
+                .setName(label)
+                .setIcon(icon);
+        if (!convInfo.mIsGroup && convInfo.mContactUri != null) {
+            personBuilder.setUri(convInfo.mContactUri.toString());
+        }
+        final Person conversationPerson = personBuilder.build();
+
+        final Intent shortcutIntent = UIIntents.get()
+                .getIntentForConversationActivity(context, conversationId, null);
+        shortcutIntent.setAction(Intent.ACTION_VIEW);
+
+        final ShortcutInfoCompat shortcut = new ShortcutInfoCompat.Builder(context, shortcutId)
+                .setShortLabel(label)
+                .setLongLived(true)
+                .setIcon(icon)
+                .setPerson(conversationPerson)
+                .setIntent(shortcutIntent)
+                .build();
+        try {
+            ShortcutManagerCompat.pushDynamicShortcut(context, shortcut);
+        } catch (final Exception e) {
+            LogUtil.w(TAG, "Failed to push conversation shortcut: " + shortcutId, e);
+        }
+
+        notifBuilder.setShortcutId(shortcutId);
+
+        final PendingIntent bubbleIntent = UIIntents.get()
+                .getPendingIntentForBubbleConversationActivity(context, conversationId);
+        final NotificationCompat.BubbleMetadata bubbleMetadata =
+                new NotificationCompat.BubbleMetadata.Builder(bubbleIntent, icon)
+                        .setDesiredHeight(600)
+                        .setAutoExpandBubble(false)
+                        .setSuppressNotification(false)
+                        .build();
+        notifBuilder.setBubbleMetadata(bubbleMetadata);
     }
 
     private static void addDownloadMmsAction(final NotificationCompat.Builder notifBuilder,

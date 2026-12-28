@@ -78,6 +78,19 @@ class ApplicationSettingsActivity : BaseBugleActivity() {
             },
             leading = { SymbolBadge(MessagingSymbol.Bell) },
         )
+        GroupRow(
+            title = stringResource(R.string.bubble_settings_pref_title),
+            summary = stringResource(R.string.bubble_settings_pref_summary),
+            first = false,
+            last = false,
+            onClick = {
+                startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                )
+            },
+            leading = { SymbolBadge(MessagingSymbol.Bubbles) },
+        )
         BooleanPreference(
             rememberBooleanPreference(
                 prefs,

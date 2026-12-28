@@ -40,4 +40,10 @@
     <string name="search_empty_prompt">Search contacts, phone numbers, or messages</string>
     <string name="search_no_results">No results for “<xliff:g id="query">%1$s</xliff:g>”</string>
     <string name="search_clear_content_description">Clear search</string>
+
+    <!-- Notifications & Bubbles -->
+    <string name="notification_mark_as_read">Mark as read</string>
+    <string name="notification_self_name">You</string>
+    <string name="bubble_settings_pref_title">Bubbles</string>
+    <string name="bubble_settings_pref_summary">Choose which conversations can appear as floating bubbles</string>
 </resources>

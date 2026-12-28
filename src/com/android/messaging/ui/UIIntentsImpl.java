@@ -47,6 +47,7 @@ import com.android.messaging.sms.MmsSmsUtils;
 import com.android.messaging.ui.appsettings.ApplicationSettingsActivity;
 import com.android.messaging.ui.appsettings.PerSubscriptionSettingsActivity;
 import com.android.messaging.ui.appsettings.SettingsActivity;
+import com.android.messaging.ui.conversation.BubbleConversationActivity;
 import com.android.messaging.ui.conversation.ConversationActivity;
 import com.android.messaging.ui.conversation.LaunchConversationActivity;
 import com.android.messaging.ui.conversationlist.ConversationListActivity;
@@ -304,15 +305,38 @@ public class UIIntentsImpl extends UIIntents {
     public PendingIntent getPendingIntentForSendingMessageToConversation(final Context context,
             final String conversationId, final String selfId, final boolean requiresMms,
             final int requestCode) {
-        final Intent intent = new Intent(context, RemoteInputEntrypointActivity.class);
-        intent.setAction(Intent.ACTION_SENDTO);
+        final Intent intent = new Intent(context, NotificationReceiver.class);
+        intent.setAction(ACTION_INLINE_REPLY);
         // Ensure that the platform doesn't reuse PendingIntents across conversations
         intent.setData(MessagingContentProvider.buildConversationMetadataUri(conversationId));
         intent.putExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
         intent.putExtra(UIIntents.UI_INTENT_EXTRA_SELF_ID, selfId);
         intent.putExtra(UIIntents.UI_INTENT_EXTRA_REQUIRES_MMS, requiresMms);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        return getPendingIntentWithParentStack(context, intent, requestCode);
+        return PendingIntent.getBroadcast(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+    }
+
+    @Override
+    public PendingIntent getPendingIntentForMarkingConversationAsRead(final Context context,
+            final String conversationId, final int requestCode) {
+        final Intent intent = new Intent(context, NotificationReceiver.class);
+        intent.setAction(ACTION_MARK_AS_READ);
+        intent.setData(MessagingContentProvider.buildConversationMetadataUri(conversationId));
+        intent.putExtra(UIIntents.UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
+        return PendingIntent.getBroadcast(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    @Override
+    public PendingIntent getPendingIntentForBubbleConversationActivity(final Context context,
+            final String conversationId) {
+        final Intent intent = new Intent(context, BubbleConversationActivity.class);
+        intent.setAction(Intent.ACTION_VIEW);
+        intent.setData(MessagingContentProvider.buildConversationMetadataUri(conversationId));
+        intent.putExtra(UI_INTENT_EXTRA_CONVERSATION_ID, conversationId);
+        final int requestCode = conversationId != null ? conversationId.hashCode() : 0;
+        return PendingIntent.getActivity(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
     }
 
     @Override

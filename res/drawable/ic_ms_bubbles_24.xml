@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Material Symbols Rounded by Google: bubbles, weight 400, grade 0, optical size 24.
+    Licensed under Apache-2.0.
+    Adapted for Compose tinting.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <path
+      android:fillColor="@android:color/black"
+      android:pathData="M402,306L520,423V334h80V560H374V480h90L346,362l56-56ZM760,800q-50,0-85-35t-35-85t35-85t85-35t85,35t35,85t-35,85t-85,35Zm-600,0q-33,0-56.5-23.5T80,720V240q0-33 23.5-56.5T160,160H800q33,0 56.5,23.5T880,240V480H800V240H160V720H560v80H160Z"/>
+</vector>

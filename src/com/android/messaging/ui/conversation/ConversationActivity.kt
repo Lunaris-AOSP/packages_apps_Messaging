@@ -34,7 +34,7 @@ import com.android.messaging.ui.contact.ContactPickerScreen
 import com.android.messaging.ui.conversationlist.ConversationListActivity
 import com.android.messaging.ui.conversationsettings.PeopleAndOptionsActivity
 
-class ConversationActivity : BaseBugleActivity() {
+open class ConversationActivity : BaseBugleActivity() {
     private val snackbar = SnackbarHostState()
     private val prompt = DefaultSmsPrompt(this, snackbar)
     private var conversation by mutableStateOf<ConversationController?>(null)

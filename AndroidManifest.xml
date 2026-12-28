@@ -141,6 +141,17 @@
             android:screenOrientation="user"
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
+        <!-- Bubble-capable conversation window for Android Notification Bubbles -->
+        <activity
+            android:name=".ui.conversation.BubbleConversationActivity"
+            android:allowEmbedded="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:documentLaunchMode="always"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:screenOrientation="user"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
         <!-- Blocked Participants -->
         <activity
             android:name=".ui.BlockedParticipantsActivity"

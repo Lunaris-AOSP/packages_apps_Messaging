@@ -39,6 +39,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationCompat.Builder;
 import androidx.core.app.NotificationCompat.WearableExtender;
 import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
 
 import com.android.messaging.Factory;
 import com.android.messaging.R;
@@ -94,7 +95,8 @@ public abstract class MessageNotificationState extends NotificationState {
     private static final int MAX_CHARACTERS_IN_GROUP_NAME = 30;
 
     private static final int REPLY_INTENT_REQUEST_CODE_OFFSET = 0;
-    private static final int NUM_EXTRA_REQUEST_CODES_NEEDED = 1;
+    private static final int MARK_AS_READ_INTENT_REQUEST_CODE_OFFSET = 1;
+    private static final int NUM_EXTRA_REQUEST_CODES_NEEDED = 2;
     protected String mTickerSender = null;
     protected CharSequence mTickerText = null;
     protected String mTitle = null;
@@ -152,11 +154,12 @@ public abstract class MessageNotificationState extends NotificationState {
         final String mAuthorFirstName;
         final boolean mIsManualDownloadNeeded;
         final String mMessageId;
+        final long mTimestamp;
 
         MessageLineInfo(final boolean isGroup, final String authorFullName,
                 final String authorFirstName, final CharSequence text, final Uri attachmentUrl,
                 final String attachmentType, final boolean isManualDownloadNeeded,
-                final String messageId) {
+                final String messageId, final long timestamp) {
             super(BugleNotifications.LOCAL_SMS_NOTIFICATION);
             mAuthorFullName = authorFullName;
             mAuthorFirstName = authorFirstName;
@@ -165,6 +168,7 @@ public abstract class MessageNotificationState extends NotificationState {
             mAttachmentType = attachmentType;
             mIsManualDownloadNeeded = isManualDownloadNeeded;
             mMessageId = messageId;
+            mTimestamp = timestamp;
         }
     }
 
@@ -316,6 +320,10 @@ public abstract class MessageNotificationState extends NotificationState {
 
     public int getReplyIntentRequestCode() {
         return getBaseExtraRequestCode() + REPLY_INTENT_REQUEST_CODE_OFFSET;
+    }
+
+    public int getMarkAsReadIntentRequestCode() {
+        return getBaseExtraRequestCode() + MARK_AS_READ_INTENT_REQUEST_CODE_OFFSET;
     }
 
     @Override
@@ -494,85 +502,59 @@ public abstract class MessageNotificationState extends NotificationState {
         @Override
         protected NotificationCompat.Style build(final Builder builder) {
             builder.setContentTitle(mTitle)
-                .setTicker(getTicker());
+                .setTicker(getTicker())
+                .setContentText(mContent);
 
-            NotificationCompat.Style notifStyle;
+            final Context context = Factory.get().getApplicationContext();
             final ConversationLineInfo convInfo = mConvList.mConvInfos.get(0);
             final List<NotificationLineInfo> lineInfos = convInfo.mLineInfos;
-            final int messageCount = lineInfos.size();
-            // At this point, all the messages come from the same conversation. We need to load
-            // the sender's avatar and then finish building the notification on a callback.
 
-            builder.setContentText(mContent);   // for collapsed state
-
-            if (messageCount == 1) {
-                final boolean shouldShowImage = ContentType.isImageType(mAttachmentType)
-                        || (ContentType.isVideoType(mAttachmentType));
-                if (mAttachmentUri != null && shouldShowImage) {
-                    // Show "Picture" as the content
-                    final MessageLineInfo messageLineInfo = (MessageLineInfo) lineInfos.get(0);
-                    String authorFirstName = messageLineInfo.mAuthorFirstName;
-
-                    // For the collapsed state, just show "picture" unless this is a
-                    // group conversation. If it's a group, show the sender name and
-                    // "picture".
-                    final CharSequence tickerTag =
-                            BugleNotifications.formatAttachmentTag(authorFirstName,
-                                    mAttachmentType);
-                    // For 1:1 notifications don't show first name in the notification, but
-                    // do show it in the ticker text
-                    CharSequence pictureTag = tickerTag;
-                    if (!convInfo.mIsGroup) {
-                        authorFirstName = null;
-                        pictureTag = BugleNotifications.formatAttachmentTag(authorFirstName,
-                                mAttachmentType);
-                    }
-                    builder.setContentText(pictureTag);
-                    builder.setTicker(tickerTag);
-
-                    notifStyle = new NotificationCompat.BigPictureStyle(builder)
-                        .setSummaryText(BugleNotifications.formatInboxMessage(
-                                authorFirstName,
-                                null, null,
-                                null));  // expanded state, just show sender
-                } else {
-                    notifStyle = new NotificationCompat.BigTextStyle(builder)
-                    .bigText(mContent);
-                }
-            } else {
-                // We've got multiple messages for the same sender.
-                // Starting with the oldest new message, display the full text of each message.
-                // Begin a line for each subsequent message.
-                final SpannableStringBuilder buf = new SpannableStringBuilder();
-
-                for (int i = lineInfos.size() - 1; i >= 0; --i) {
-                    final NotificationLineInfo info = lineInfos.get(i);
-                    final MessageLineInfo messageLineInfo = (MessageLineInfo) info;
-                    mAttachmentUri = messageLineInfo.mAttachmentUri;
-                    mAttachmentType = messageLineInfo.mAttachmentType;
-                    CharSequence text = messageLineInfo.mText;
-                    if (!TextUtils.isEmpty(text) || mAttachmentUri != null) {
-                        if (convInfo.mIsGroup) {
-                            // append the bold name to the front of the message
-                            text = BugleNotifications.buildSpaceSeparatedMessage(
-                                    messageLineInfo.mAuthorFullName, text, mAttachmentUri,
-                                    mAttachmentType);
-                        } else {
-                            text = BugleNotifications.buildSpaceSeparatedMessage(
-                                    null, text, mAttachmentUri, mAttachmentType);
-                        }
-                        buf.append(text);
-                        if (i > 0) {
-                            buf.append('\n');
-                        }
-                    }
-                }
-
-                // Show a single notification -- big style with the text of all the messages
-                notifStyle = new NotificationCompat.BigTextStyle(builder).bigText(buf);
+            final Person selfPerson = new Person.Builder()
+                    .setName(context.getString(R.string.notification_self_name))
+                    .build();
+            final NotificationCompat.MessagingStyle messagingStyle =
+                    new NotificationCompat.MessagingStyle(selfPerson)
+                            .setGroupConversation(convInfo.mIsGroup);
+            if (convInfo.mIsGroup && !TextUtils.isEmpty(convInfo.mGroupConversationName)) {
+                messagingStyle.setConversationTitle(convInfo.mGroupConversationName);
             }
+
+            for (int i = lineInfos.size() - 1; i >= 0; --i) {
+                final NotificationLineInfo info = lineInfos.get(i);
+                if (!(info instanceof MessageLineInfo)) {
+                    continue;
+                }
+                final MessageLineInfo messageLineInfo = (MessageLineInfo) info;
+                final String senderName = !TextUtils.isEmpty(messageLineInfo.mAuthorFullName)
+                        ? messageLineInfo.mAuthorFullName
+                        : (!TextUtils.isEmpty(mTitle) ? mTitle : context.getString(R.string.app_name));
+                final Person.Builder senderBuilder = new Person.Builder().setName(senderName);
+                if (!convInfo.mIsGroup && convInfo.mContactUri != null) {
+                    senderBuilder.setUri(convInfo.mContactUri.toString());
+                }
+                final Person sender = senderBuilder.build();
+                CharSequence body = messageLineInfo.mText;
+                if (TextUtils.isEmpty(body) && messageLineInfo.mAttachmentUri != null) {
+                    body = BugleNotifications.formatAttachmentTag(null,
+                            messageLineInfo.mAttachmentType);
+                }
+                if (body == null) {
+                    body = "";
+                }
+                final long timestamp = messageLineInfo.mTimestamp > 0
+                        ? messageLineInfo.mTimestamp
+                        : convInfo.mReceivedTimestamp;
+                final NotificationCompat.MessagingStyle.Message msg =
+                        new NotificationCompat.MessagingStyle.Message(body, timestamp, sender);
+                if (messageLineInfo.mAttachmentUri != null
+                        && !TextUtils.isEmpty(messageLineInfo.mAttachmentType)) {
+                    msg.setData(messageLineInfo.mAttachmentType, messageLineInfo.mAttachmentUri);
+                }
+                messagingStyle.addMessage(msg);
+            }
+
             builder.setWhen(convInfo.mReceivedTimestamp);
-            return notifStyle;
+            return messagingStyle;
         }
 
     }
@@ -923,7 +905,8 @@ public abstract class MessageNotificationState extends NotificationState {
                         }
                         currConvInfo.mLineInfos.add(new MessageLineInfo(currConvInfo.mIsGroup,
                                 authorFullName, authorFirstName, text,
-                                attachmentUri, attachmentType, isManualDownloadNeeded, messageId));
+                                attachmentUri, attachmentType, isManualDownloadNeeded, messageId,
+                                convMessageData.getReceivedTimeStamp()));
                     }
                     messageCount++;
                     currConvInfo.mTotalMessageCount++;
