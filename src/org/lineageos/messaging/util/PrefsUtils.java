@@ -39,4 +39,13 @@ public class PrefsUtils {
                 R.bool.swipe_right_deletes_conversation_default);
         return prefs.getBoolean(prefKey, defaultValue);
     }
+
+    public static boolean isFastPhotoSendEnabled() {
+        final BuglePrefs prefs = BuglePrefs.getApplicationPrefs();
+        final Context context = Factory.get().getApplicationContext();
+        final String prefKey = context.getString(R.string.fast_photo_send_pref_key);
+        final boolean defaultValue = context.getResources().getBoolean(
+                R.bool.fast_photo_send_pref_default);
+        return prefs.getBoolean(prefKey, defaultValue);
+    }
 }

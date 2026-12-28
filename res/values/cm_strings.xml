@@ -62,4 +62,8 @@
     <string name="pinned_toast_message"><xliff:g id="count">%1$d</xliff:g> pinned</string>
     <string name="unpinned_toast_message"><xliff:g id="count">%1$d</xliff:g> unpinned</string>
     <string name="pinned_conversation_content_description">Pinned</string>
+
+    <!-- Fast photo send -->
+    <string name="fast_photo_send_pref_title">Send photos faster</string>
+    <string name="fast_photo_send_pref_summary">Reduce photo resolution and file size for quicker MMS sending</string>
 </resources>

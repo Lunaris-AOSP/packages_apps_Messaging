@@ -27,4 +27,7 @@
 
     <string name="pinch_zoom_pref_key" translatable="false">pinch_zoom_message_text</string>
     <bool name="pinch_zoom_pref_default" translatable="false">true</bool>
+
+    <string name="fast_photo_send_pref_key" translatable="false">fast_photo_send</string>
+    <bool name="fast_photo_send_pref_default" translatable="false">false</bool>
 </resources>

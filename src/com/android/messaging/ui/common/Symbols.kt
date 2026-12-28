@@ -33,6 +33,7 @@ enum class MessagingSymbol(@DrawableRes val drawableRes: Int) {
     Down(R.drawable.ic_ms_arrow_downward_24),
     Download(R.drawable.ic_ms_download_24),
     Error(R.drawable.ic_ms_error_24),
+    FastPhoto(R.drawable.ic_ms_photo_spark_24),
     Forward(R.drawable.ic_ms_forward_24),
     Group(R.drawable.ic_ms_group_24),
     GroupAdd(R.drawable.ic_ms_group_add_24),

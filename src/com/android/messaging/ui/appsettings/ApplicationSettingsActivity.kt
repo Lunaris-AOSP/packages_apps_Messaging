@@ -136,6 +136,18 @@ class ApplicationSettingsActivity : BaseBugleActivity() {
         BooleanPreference(
             rememberBooleanPreference(
                 prefs,
+                stringResource(R.string.fast_photo_send_pref_key),
+                booleanResource(R.bool.fast_photo_send_pref_default),
+            ),
+            stringResource(R.string.fast_photo_send_pref_title),
+            MessagingSymbol.FastPhoto,
+            first = false,
+            last = false,
+            summary = stringResource(R.string.fast_photo_send_pref_summary),
+        )
+        BooleanPreference(
+            rememberBooleanPreference(
+                prefs,
                 stringResource(R.string.swipe_right_deletes_conversation_key),
                 booleanResource(R.bool.swipe_right_deletes_conversation_default),
             ),

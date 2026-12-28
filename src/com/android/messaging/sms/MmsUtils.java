@@ -82,6 +82,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import org.lineageos.messaging.util.PrefsUtils;
+
 /**
  * Utils for sending sms/mms messages.
  */
@@ -463,15 +465,24 @@ public class MmsUtils {
                 + " height: " + height
                 + " heightLimit: " + heightLimit);
 
+        int effectiveWidthLimit = widthLimit;
+        int effectiveHeightLimit = heightLimit;
+        int effectiveMaxPartSize = maxPartSize;
+        if (PrefsUtils.isFastPhotoSendEnabled() && !ImageUtils.isGif(contentType, imageUri)) {
+            effectiveWidthLimit = Math.min(widthLimit, 1280);
+            effectiveHeightLimit = Math.min(heightLimit, 1280);
+            effectiveMaxPartSize = Math.min(maxPartSize, 200 * 1024);
+        }
+
         PduPart part;
         // Check if we're already within the limits - in which case we don't need to resize.
         // The size can be zero here, even when the media has content. See the comment in
         // MediaModel.initMediaSize. Sometimes it'll compute zero and it's costly to read the
         // whole stream to compute the size. When we call getResizedImageAsPart(), we'll correctly
         // set the size.
-        if (imageSize <= maxPartSize &&
-                width <= widthLimit &&
-                height <= heightLimit &&
+        if (imageSize <= effectiveMaxPartSize &&
+                width <= effectiveWidthLimit &&
+                height <= effectiveHeightLimit &&
                 (orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_UNDEFINED ||
                 orientation == androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL)) {
             LogUtil.v(TAG, "addPicturePart - already sized");
@@ -479,8 +490,9 @@ public class MmsUtils {
             part.setDataUri(imageUri);
             part.setContentType(contentType.getBytes());
         } else {
-            part = getResizedImageAsPart(widthLimit, heightLimit, maxPartSize,
-                    width, height, orientation, imageUri, context, contentType);
+            part = getResizedImageAsPart(effectiveWidthLimit, effectiveHeightLimit,
+                    effectiveMaxPartSize, width, height, orientation, imageUri, context,
+                    contentType);
             if (part == null) {
                 final OutOfMemoryError e = new OutOfMemoryError();
                 LogUtil.e(TAG, "Can't resize image: not enough memory?", e);
