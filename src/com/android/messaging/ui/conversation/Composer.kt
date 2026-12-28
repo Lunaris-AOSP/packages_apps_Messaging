@@ -61,8 +61,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -204,13 +206,21 @@ private fun AnnounceAttachments(count: Int) {
 
 @Composable
 private fun PanelButton(open: Boolean, onClick: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
     val rotation by
         animateFloatAsState(
             if (open) 45f else 0f,
             MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "panel button",
         )
-    IconButton(onClick, modifier = Modifier.padding(4.dp), shapes = IconButtonDefaults.shapes()) {
+    IconButton(
+        {
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            onClick()
+        },
+        modifier = Modifier.padding(4.dp),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
         Symbol(
             MessagingSymbol.Add,
             stringResource(R.string.attachMediaButtonContentDescription),
@@ -382,6 +392,7 @@ private fun SimButton(
 
 @Composable
 private fun SendButton(controller: ConversationController, draft: DraftInfo, enabled: Boolean) {
+    val haptic = LocalHapticFeedback.current
     val cost = draft.counter ?: controller.attachmentSize
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(cost != null || (draft.isMms && enabled)) {
@@ -404,7 +415,10 @@ private fun SendButton(controller: ConversationController, draft: DraftInfo, ena
             }
         }
         FilledIconButton(
-            { controller.send() },
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                controller.send()
+            },
             shapes = IconButtonDefaults.shapes(),
             modifier = Modifier.size(56.dp),
             enabled = enabled,

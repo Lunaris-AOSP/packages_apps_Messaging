@@ -43,8 +43,10 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -167,6 +169,7 @@ fun AudioRecorderPanel(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val currentOnRecorded by rememberUpdatedState(onRecorded)
     val recorder =
         remember(context) {
@@ -219,19 +222,28 @@ fun AudioRecorderPanel(
                     .pointerInput(recorder) {
                         awaitEachGesture {
                             awaitFirstDown().consume()
+                            haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                             recorder.press()
                             do {
                                 val event = awaitPointerEvent()
                                 event.changes.forEach { it.consume() }
                             } while (event.changes.any { it.pressed })
+                            haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
                             recorder.release()
                         }
                     }
                     .semantics {
                         contentDescription = description
                         onClick {
-                            if (recorder.state == RecordingState.Idle) recorder.press()
-                            else recorder.release()
+                            if (recorder.state == RecordingState.Idle) {
+                                haptic.performHapticFeedback(
+                                    HapticFeedbackType.GestureThresholdActivate
+                                )
+                                recorder.press()
+                            } else {
+                                haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                recorder.release()
+                            }
                             true
                         }
                     },

@@ -35,17 +35,34 @@ public class MediaUtilImpl extends MediaUtil {
         // in app sounds that are not critical and should not impact running silent but also
         // shouldn't play at full ring volume if you want to hear your ringer but don't want
         // to be annoyed with in-app volume.
-        AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        final AudioManager audioManager =
+                (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null
+                && audioManager.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
+            if (completionListener != null) {
+                completionListener.onCompletion();
+            }
+            return;
+        }
+        MediaPlayer mediaPlayer = null;
         try {
-            final MediaPlayer mediaPlayer = new MediaPlayer();
-            AudioAttributes.Builder attributes = new AudioAttributes.Builder();
-            attributes.setLegacyStreamType(AudioManager.STREAM_NOTIFICATION);
-            mediaPlayer.setAudioAttributes(attributes.build());
-            final AssetFileDescriptor afd = context.getResources().openRawResourceFd(resId);
-            mediaPlayer.setDataSource(
-                    afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-            afd.close();
-            mediaPlayer.prepare();
+            mediaPlayer = new MediaPlayer();
+            final AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            mediaPlayer.setAudioAttributes(attributes);
+            try (AssetFileDescriptor afd = context.getResources().openRawResourceFd(resId)) {
+                mediaPlayer.setDataSource(
+                        afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            }
+            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                if (completionListener != null) {
+                    completionListener.onCompletion();
+                }
+                mp.release();
+                return true;
+            });
             mediaPlayer.setOnCompletionListener(mp -> {
                 if (completionListener != null) {
                     completionListener.onCompletion();
@@ -53,11 +70,15 @@ public class MediaUtilImpl extends MediaUtil {
                 mp.stop();
                 mp.release();
             });
+            mediaPlayer.prepare();
             mediaPlayer.seekTo(0);
             mediaPlayer.start();
-           return;
+            return;
         } catch (final Exception e) {
             LogUtil.w("MediaUtilImpl", "Error playing sound id: " + resId, e);
+            if (mediaPlayer != null) {
+                mediaPlayer.release();
+            }
         }
         if (completionListener != null) {
             // Call the completion handler to not block functionality if audio play fails

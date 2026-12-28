@@ -217,6 +217,7 @@ class ConversationController(
             if (index >= 0) scrollRequests.trySend(ScrollRequest.ToMessage(index))
             initialPosition = -1
         } else if (newestMessage != null && !isSync) {
+            if (newestMessage.isIncoming && resumed) playConversationSound(R.raw.message_incoming)
             scrollRequests.trySend(ScrollRequest.NewMessage(newestMessage.isIncoming))
         }
     }
@@ -453,14 +454,16 @@ class ConversationController(
         return false
     }
 
-    private fun playSendSound() {
+    private fun playSendSound() = playConversationSound(R.raw.message_sent)
+
+    private fun playConversationSound(resId: Int) {
         val enabled =
             BuglePrefs.getApplicationPrefs()
                 .getBoolean(
                     activity.getString(R.string.send_sound_pref_key),
                     activity.resources.getBoolean(R.bool.send_sound_pref_default),
                 )
-        if (enabled) MediaUtil.get().playSound(activity, R.raw.message_sent, null)
+        if (enabled) MediaUtil.get().playSound(activity, resId, null)
     }
 
     fun saveSelfPhoneNumber(number: String) {
