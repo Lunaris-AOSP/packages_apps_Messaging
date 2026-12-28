@@ -12,10 +12,18 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.Uri
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -36,7 +44,9 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.messaging.R
@@ -142,7 +152,15 @@ fun AudioPlayer(
     onAccent: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     val context = LocalContext.current.applicationContext
+    val haptic = LocalHapticFeedback.current
+    val motion = MaterialTheme.motionScheme
     val clip = remember(uri) { AudioClip(context, uri) }
+    val buttonRadius by
+        animateDpAsState(
+            if (clip.playing) 12.dp else 24.dp,
+            motion.fastSpatialSpec(),
+            label = "audio button shape",
+        )
     val seconds by
         remember(clip) {
             derivedStateOf {
@@ -159,24 +177,38 @@ fun AudioPlayer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledIconButton(
-            clip::toggle,
-            shapes = IconButtonDefaults.shapes(),
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                clip.toggle()
+            },
+            shape = RoundedCornerShape(buttonRadius.coerceAtLeast(0.dp)),
             colors =
                 IconButtonDefaults.filledIconButtonColors(
                     containerColor = accent,
                     contentColor = onAccent,
                 ),
         ) {
-            if (clip.playing)
-                Symbol(
-                    MessagingSymbol.Pause,
-                    stringResource(R.string.audio_pause_content_description),
-                )
-            else
-                Symbol(
-                    MessagingSymbol.Play,
-                    stringResource(R.string.audio_play_content_description),
-                )
+            AnimatedContent(
+                clip.playing,
+                transitionSpec = {
+                    (fadeIn(motion.fastEffectsSpec()) +
+                        scaleIn(motion.fastSpatialSpec(), initialScale = 0.65f)) togetherWith
+                        (fadeOut(motion.fastEffectsSpec()) +
+                            scaleOut(motion.fastSpatialSpec(), targetScale = 0.65f))
+                },
+                label = "play pause icon",
+            ) { playing ->
+                if (playing)
+                    Symbol(
+                        MessagingSymbol.Pause,
+                        stringResource(R.string.audio_pause_content_description),
+                    )
+                else
+                    Symbol(
+                        MessagingSymbol.Play,
+                        stringResource(R.string.audio_play_content_description),
+                    )
+            }
         }
         LinearWavyProgressIndicator(
             progress = {

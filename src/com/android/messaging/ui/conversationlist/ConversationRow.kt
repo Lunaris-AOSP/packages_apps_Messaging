@@ -32,9 +32,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -198,7 +200,21 @@ fun ConversationRow(
         ) {
             Row(
                 Modifier.fillMaxWidth()
-                    .combinedClickable(onLongClick = onLongClick, onClick = onClick)
+                    .combinedClickable(
+                        onLongClick =
+                            onLongClick?.let { longClick ->
+                                {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    longClick()
+                                }
+                            },
+                        onClick = {
+                            if (selecting) {
+                                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            }
+                            onClick()
+                        },
+                    )
                     .semantics {
                         contentDescription = description
                         if (selecting) this.selected = selected
@@ -236,7 +252,7 @@ private fun ConversationAvatar(
         if (checked) {
             Surface(
                 Modifier.size(52.dp),
-                shape = CircleShape,
+                shape = MaterialShapes.Cookie9Sided.toShape(),
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {

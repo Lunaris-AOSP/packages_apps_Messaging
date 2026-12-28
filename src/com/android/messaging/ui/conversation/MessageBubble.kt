@@ -14,6 +14,7 @@ import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.text.style.URLSpan
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -48,10 +49,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -241,7 +245,14 @@ fun MessageRow(
     textScale: Float = 1f,
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val incoming = message.isIncoming
+    val selectionScale by
+        animateFloatAsState(
+            if (selected) 0.97f else 1f,
+            MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "bubble selection scale",
+        )
     val text =
         remember(message) { message.text?.takeIf { it.isNotEmpty() }?.let(::findLinks) }
     val subject =
@@ -266,9 +277,16 @@ fun MessageRow(
             .combinedClickable(
                 interactionSource = null,
                 indication = null,
-                onLongClick = { actions.onLongClick(null) },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    actions.onLongClick(null)
+                },
                 onClick = actions.onClick,
             )
+            .graphicsLayer {
+                scaleX = selectionScale
+                scaleY = selectionScale
+            }
             .semantics {
                 contentDescription = description
                 if (selected) this.selected = true

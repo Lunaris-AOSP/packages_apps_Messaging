@@ -10,6 +10,7 @@ package com.android.messaging.ui.conversation
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -130,11 +131,21 @@ fun Composer(
                 color = colors.surfaceContainerHigh,
             ) {
                 Column {
-                    if (controller.subjectVisible) {
-                        SubjectField(controller, subjectFocus)
-                        LaunchedEffect(focusSubject) {
-                            if (focusSubject) subjectFocus.requestFocus()
-                            focusSubject = false
+                    AnimatedVisibility(
+                        controller.subjectVisible,
+                        enter =
+                            fadeIn(motion.fastEffectsSpec()) +
+                                expandVertically(motion.fastSpatialSpec()),
+                        exit =
+                            fadeOut(motion.fastEffectsSpec()) +
+                                shrinkVertically(motion.fastSpatialSpec()),
+                    ) {
+                        Column {
+                            SubjectField(controller, subjectFocus)
+                            LaunchedEffect(focusSubject) {
+                                if (focusSubject) subjectFocus.requestFocus()
+                                focusSubject = false
+                            }
                         }
                     }
                     AttachmentStrip(controller, draft)
@@ -393,7 +404,20 @@ private fun SimButton(
 @Composable
 private fun SendButton(controller: ConversationController, draft: DraftInfo, enabled: Boolean) {
     val haptic = LocalHapticFeedback.current
+    val motion = MaterialTheme.motionScheme
     val cost = draft.counter ?: controller.attachmentSize
+    val scale by
+        animateFloatAsState(
+            if (enabled) 1f else 0.92f,
+            motion.fastSpatialSpec(),
+            label = "send button scale",
+        )
+    val cornerRadius by
+        animateDpAsState(
+            if (enabled) 20.dp else 28.dp,
+            motion.fastSpatialSpec(),
+            label = "send button corner",
+        )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedVisibility(cost != null || (draft.isMms && enabled)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -419,8 +443,12 @@ private fun SendButton(controller: ConversationController, draft: DraftInfo, ena
                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 controller.send()
             },
-            shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(56.dp),
+            shape = RoundedCornerShape(cornerRadius.coerceAtLeast(0.dp)),
+            modifier =
+                Modifier.size(56.dp).graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
             enabled = enabled,
         ) {
             Symbol(MessagingSymbol.Send, stringResource(R.string.sendButtonContentDescription))
