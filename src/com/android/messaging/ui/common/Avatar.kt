@@ -47,7 +47,7 @@ private fun resolveFace(uri: Uri?): AvatarFace {
         return AvatarFace(uri, fallback.letter, fallback.seed)
     }
     val letter = AvatarUriUtil.getName(uri)?.firstOrNull()?.uppercase()
-    return AvatarFace(null, letter, AvatarUriUtil.getIdentifier(uri).hashCode())
+    return AvatarFace(null, letter, AvatarUriUtil.getIdentifier(uri)?.hashCode() ?: 0)
 }
 
 @Composable

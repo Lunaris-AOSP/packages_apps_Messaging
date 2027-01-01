@@ -257,17 +257,20 @@ public class AvatarUriUtil {
                 TextUtils.equals(AUTHORITY, uri.getAuthority());
     }
 
+    @Nullable
     public static String getAvatarType(@NonNull final Uri uri) {
         Assert.notNull(uri);
         final List<String> path = uri.getPathSegments();
         return path.isEmpty() ? null : path.get(0);
     }
 
+    @Nullable
     public static String getIdentifier(@NonNull final Uri uri) {
         Assert.notNull(uri);
         return uri.getQueryParameter(PARAM_IDENTIFIER);
     }
 
+    @Nullable
     public static String getName(@NonNull final Uri uri) {
         Assert.notNull(uri);
         return uri.getQueryParameter(PARAM_NAME);
@@ -293,12 +296,14 @@ public class AvatarUriUtil {
         return Boolean.valueOf(uri.getQueryParameter(PARAM_SIM_INCOMING));
     }
 
+    @Nullable
     public static Uri getPrimaryUri(@NonNull final Uri uri) {
         Assert.notNull(uri);
         final String primaryUriString = uri.getQueryParameter(PARAM_PRIMARY_URI);
         return primaryUriString == null ? null : Uri.parse(primaryUriString);
     }
 
+    @Nullable
     public static Uri getFallbackUri(@NonNull final Uri uri) {
         Assert.notNull(uri);
         final String fallbackUriString = uri.getQueryParameter(PARAM_FALLBACK_URI);
